@@ -1,3 +1,4 @@
+require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
@@ -8,35 +9,38 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.post('/create-order', async (req, res) => {
+// Cashfree Subscriptions API Endpoint
+const CF_SUBSCRIPTION_URL = 'https://sandbox.cashfree.com/api/v2/subscriptions';
+
+app.post('/create-subscription', async (req, res) => {
     try {
-        const response = await axios.post('https://sandbox.cashfree.com/pg/orders', {
-            order_id: 'ORDER_' + Date.now(),
-            order_amount: req.body.orderAmount,
-            order_currency: "INR",
-            customer_details: {
-                customer_id: 'CUST_' + Date.now(),
-                customer_name: "Test User",
-                customer_email: "test@example.com",
-                customer_phone: "9999999999"
-            },
-            order_meta: { 
-                // This dynamically uses your live Render URL
-                return_url: `https://${req.get('host')}/success.html?order_id={order_id}` 
-            }
+        const { planId, customerName, customerEmail, customerPhone } = req.body;
+        const subscriptionId = 'SUB_' + Date.now();
+
+        const response = await axios.post(CF_SUBSCRIPTION_URL, {
+            subscriptionId: subscriptionId,
+            planId: planId, // e.g., "PLAN_MONTHLY" (Must match a plan in your dashboard)
+            customerName: customerName,
+            customerEmail: customerEmail,
+            customerPhone: customerPhone,
+            // Where Cashfree redirects after the mandate is approved
+            returnUrl: `http://localhost:3000/success.html?sub_id={subscription_id}`,
         }, {
             headers: {
                 'x-client-id': process.env.CASHFREE_APP_ID,
                 'x-client-secret': process.env.CASHFREE_SECRET_KEY,
-                'x-api-version': '2023-08-01', 
                 'Content-Type': 'application/json'
             }
         });
-        res.json({ payment_session_id: response.data.payment_session_id });
+
+        // The Subscriptions API returns an 'authLink' instead of a payment session
+        res.json({ authLink: response.data.authLink });
+
     } catch (error) {
-        console.error('Error:', error.response ? error.response.data : error.message);
-        res.status(500).json({ error: 'Order failed' });
+        console.error('Subscription Error:', error.response ? error.response.data : error.message);
+        res.status(500).json({ error: 'Failed to create subscription' });
     }
 });
 
-app.listen(process.env.PORT || 3000, () => console.log('Server is running!'));
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Subscription Server running on http://localhost:${PORT}`));
