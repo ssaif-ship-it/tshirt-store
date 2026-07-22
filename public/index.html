@@ -3,213 +3,229 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Threads & Co. | The Tee Club</title>
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+    <title>Threads & Co.</title>
+    <!-- Cashfree SDK for One-Time Payments -->
+    <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
-        :root {
-            --bg-color: #09090b;
-            --card-bg: #18181b;
-            --text-main: #f8fafc;
-            --text-muted: #a1a1aa;
-            --accent: #6366f1;
-            --accent-hover: #4f46e5;
-            --border: #27272a;
-        }
+        :root { --primary: #0f172a; --accent: #2563eb; --bg: #f8fafc; --card: #ffffff; }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background: var(--bg); color: var(--primary); padding: 40px 20px; display: flex; flex-direction: column; align-items: center; }
+        
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { font-size: 2rem; }
+        
+        /* Toggle Switch */
+        .mode-toggle { display: flex; background: #e2e8f0; padding: 5px; border-radius: 30px; margin-bottom: 40px; width: fit-content; }
+        .mode-btn { padding: 10px 25px; border: none; background: none; border-radius: 25px; font-weight: 600; cursor: pointer; transition: 0.3s; color: #64748b; }
+        .mode-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
 
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Space Grotesk', sans-serif; }
-
-        body {
-            background-color: var(--bg-color);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 40px 20px;
-        }
-
-        .header { text-align: center; margin-bottom: 50px; }
-        .header h1 { font-size: 2.5rem; font-weight: 700; letter-spacing: -1px; margin-bottom: 10px; }
-        .header p { color: var(--text-muted); font-size: 1.1rem; }
-
-        .container {
-            max-width: 1000px;
-            width: 100%;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 30px;
-        }
-
+        .container { max-width: 1000px; width: 100%; display: grid; grid-template-columns: 1.2fr 1fr; gap: 30px; }
         @media (max-width: 768px) { .container { grid-template-columns: 1fr; } }
 
-        /* Plan Cards */
-        .plan-card {
-            background: var(--card-bg);
-            border: 2px solid var(--border);
-            border-radius: 16px;
-            padding: 30px;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            position: relative;
-            overflow: hidden;
-        }
+        /* Sections */
+        .section-card { background: var(--card); padding: 25px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+        .hidden { display: none !important; }
 
-        .plan-card:hover { border-color: var(--text-muted); transform: translateY(-5px); }
-        .plan-card.active { border-color: var(--accent); box-shadow: 0 0 20px rgba(99, 102, 241, 0.2); }
-        
-        .popular-badge {
-            position: absolute; top: 15px; right: 15px;
-            background: var(--accent); font-size: 0.75rem;
-            padding: 4px 10px; border-radius: 20px; font-weight: 600;
-        }
+        /* Items Grid */
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .item { border: 1px solid #e2e8f0; padding: 15px; border-radius: 12px; text-align: center; cursor: pointer; transition: 0.2s; }
+        .item:hover { border-color: var(--accent); }
+        .item.selected { border: 2px solid var(--accent); background: #eff6ff; }
+        .price { font-size: 1.2rem; font-weight: 700; color: var(--accent); margin-top: 10px; }
 
-        .plan-name { font-size: 1.5rem; font-weight: 700; margin-bottom: 10px; }
-        .plan-price { font-size: 2.5rem; font-weight: 700; margin-bottom: 20px; color: #fff; }
-        .plan-price span { font-size: 1rem; color: var(--text-muted); font-weight: 400; }
-        
-        ul.features { list-style: none; color: var(--text-muted); margin-bottom: 20px; }
-        ul.features li { margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
-        ul.features li::before { content: "✓"; color: var(--accent); font-weight: bold; }
-
-        /* Checkout Form */
-        .checkout-box {
-            background: var(--card-bg);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 30px;
-            grid-column: 1 / -1;
-            margin-top: 20px;
-        }
-
-        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
-        @media (max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
-
-        .input-group { display: flex; flex-direction: column; gap: 8px; }
-        .input-group label { font-size: 0.9rem; color: var(--text-muted); }
-        .input-group input {
-            background: var(--bg-color); border: 1px solid var(--border);
-            padding: 12px 15px; border-radius: 8px; color: white;
-            font-size: 1rem; outline: none; transition: border 0.2s;
-        }
-        .input-group input:focus { border-color: var(--accent); }
-
-        .btn-subscribe {
-            width: 100%; background: var(--accent); color: white;
-            border: none; padding: 16px; border-radius: 8px;
-            font-size: 1.1rem; font-weight: 700; cursor: pointer;
-            transition: background 0.2s;
-        }
-        .btn-subscribe:hover { background: var(--accent-hover); }
-        .btn-subscribe:disabled { background: #3f3f46; cursor: not-allowed; }
-
+        /* Inputs & Buttons */
+        .form-group { margin-bottom: 15px; }
+        input { width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 5px; outline: none; }
+        input:focus { border-color: var(--accent); }
+        .btn { width: 100%; background: var(--primary); color: white; border: none; padding: 15px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 1rem; margin-top: 10px; }
+        .btn:hover { background: #1e293b; }
+        .btn:disabled { background: #94a3b8; cursor: not-allowed; }
     </style>
 </head>
 <body>
 
     <div class="header">
-        <h1>The Tee Club</h1>
-        <p>Premium graphic tees delivered on your schedule. Cancel anytime.</p>
+        <h1>Threads & Co.</h1>
+        <p>Premium Apparel & Subscriptions</p>
+    </div>
+
+    <!-- The Toggle Switch -->
+    <div class="mode-toggle">
+        <button class="mode-btn active" id="btn-shop" onclick="switchMode('shop')">Shop One-Time</button>
+        <button class="mode-btn" id="btn-sub" onclick="switchMode('sub')">Subscribe & Save</button>
     </div>
 
     <div class="container">
-        <!-- Monthly Plan -->
-        <div class="plan-card active" onclick="selectPlan('PLAN_MONTHLY', this)">
-            <div class="plan-name">Monthly Essential</div>
-            <div class="plan-price">₹999<span> / month</span></div>
-            <ul class="features">
-                <li>2 Premium Graphic Tees</li>
-                <li>Exclusive member-only designs</li>
-                <li>Free standard shipping</li>
-            </ul>
-        </div>
-
-        <!-- Quarterly Plan -->
-        <div class="plan-card" onclick="selectPlan('PLAN_QUARTERLY', this)">
-            <div class="popular-badge">BEST VALUE</div>
-            <div class="plan-name">Quarterly Wardrobe</div>
-            <div class="plan-price">₹2,499<span> / quarter</span></div>
-            <ul class="features">
-                <li>6 Premium Graphic Tees</li>
-                <li>Early access to limited drops</li>
-                <li>Priority express shipping</li>
-            </ul>
-        </div>
-
-        <!-- Customer Details -->
-        <div class="checkout-box">
-            <h2 style="margin-bottom: 20px;">Shipping Details</h2>
-            <div class="form-grid">
-                <div class="input-group">
-                    <label>Full Name</label>
-                    <input type="text" id="custName" placeholder="Alex Morgan">
+        <!-- LEFT SIDE: Dynamic Products / Plans -->
+        <div class="section-card">
+            
+            <!-- Store View (One-Time) -->
+            <div id="view-shop">
+                <h2 style="margin-bottom: 20px;">Add to Cart</h2>
+                <div class="grid">
+                    <div class="item" onclick="addToCart(499)">
+                        <h3>Classic White</h3>
+                        <div class="price">₹499</div>
+                        <p style="font-size: 0.8rem; margin-top: 5px; color: gray;">Click to add</p>
+                    </div>
+                    <div class="item" onclick="addToCart(599)">
+                        <h3>Graphic Black</h3>
+                        <div class="price">₹599</div>
+                        <p style="font-size: 0.8rem; margin-top: 5px; color: gray;">Click to add</p>
+                    </div>
                 </div>
-                <div class="input-group">
-                    <label>Email Address</label>
-                    <input type="email" id="custEmail" placeholder="alex@example.com">
-                </div>
-                <div class="input-group">
-                    <label>Phone Number</label>
-                    <input type="tel" id="custPhone" placeholder="9876543210">
+                <h3 style="margin-top: 20px;">Cart Total: ₹<span id="cart-total">0</span></h3>
+                <button style="margin-top:10px; padding: 5px 10px; border-radius:5px; border:1px solid #ccc; cursor:pointer;" onclick="clearCart()">Clear Cart</button>
+            </div>
+
+            <!-- Subscription View (Recurring) -->
+            <div id="view-sub" class="hidden">
+                <h2 style="margin-bottom: 20px;">Choose a Plan</h2>
+                <div class="grid">
+                    <div class="item selected plan-item" id="plan-1" onclick="selectPlan('PLAN_MONTHLY', 'plan-1')">
+                        <h3>Monthly Essential</h3>
+                        <div class="price">₹999<span style="font-size:0.8rem; color:gray">/mo</span></div>
+                    </div>
+                    <div class="item plan-item" id="plan-2" onclick="selectPlan('PLAN_QUARTERLY', 'plan-2')">
+                        <h3>Quarterly Value</h3>
+                        <div class="price">₹2499<span style="font-size:0.8rem; color:gray">/qtr</span></div>
+                    </div>
                 </div>
             </div>
-            
-            <button class="btn-subscribe" id="subscribeBtn" onclick="processSubscription()">
-                Authorize Subscription
-            </button>
+
+        </div>
+
+        <!-- RIGHT SIDE: Universal Checkout Form -->
+        <div class="section-card">
+            <h2 style="margin-bottom: 20px;">Your Details</h2>
+            <div class="form-group">
+                <label>Full Name</label>
+                <input type="text" id="cName" placeholder="Alex Morgan">
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="cEmail" placeholder="alex@example.com">
+            </div>
+            <div class="form-group">
+                <label>Phone</label>
+                <input type="tel" id="cPhone" placeholder="9876543210">
+            </div>
+
+            <!-- Dynamic Buttons based on mode -->
+            <button class="btn" id="checkout-shop-btn" onclick="processOneTime()">Pay with Cashfree</button>
+            <button class="btn hidden" id="checkout-sub-btn" onclick="processSubscription()">Authorize Subscription</button>
         </div>
     </div>
 
     <script>
+        // State
+        let mode = 'shop'; // 'shop' or 'sub'
+        let cartTotal = 0;
         let selectedPlan = 'PLAN_MONTHLY';
+        
+        // Initialize Cashfree SDK (Only used for one-time payments)
+        const cashfree = Cashfree({ mode: "sandbox" });
 
-        function selectPlan(planId, element) {
+        // --- UI TOGGLE LOGIC ---
+        function switchMode(newMode) {
+            mode = newMode;
+            // Update Toggle Buttons
+            document.getElementById('btn-shop').classList.toggle('active', mode === 'shop');
+            document.getElementById('btn-sub').classList.toggle('active', mode === 'sub');
+            
+            // Update Views
+            document.getElementById('view-shop').classList.toggle('hidden', mode === 'sub');
+            document.getElementById('view-sub').classList.toggle('hidden', mode === 'shop');
+            
+            // Update Checkout Buttons
+            document.getElementById('checkout-shop-btn').classList.toggle('hidden', mode === 'sub');
+            document.getElementById('checkout-sub-btn').classList.toggle('hidden', mode === 'shop');
+        }
+
+        // --- ONE-TIME STORE LOGIC ---
+        function addToCart(price) {
+            cartTotal += price;
+            document.getElementById('cart-total').innerText = cartTotal;
+        }
+
+        function clearCart() {
+            cartTotal = 0;
+            document.getElementById('cart-total').innerText = cartTotal;
+        }
+
+        async function processOneTime() {
+            if (cartTotal === 0) return alert("Your cart is empty!");
+            
+            const btn = document.getElementById('checkout-shop-btn');
+            const data = getCustomerData();
+            if(!data) return;
+
+            btn.innerText = "Loading..."; btn.disabled = true;
+
+            try {
+                // Call /create-order on Backend
+                const res = await fetch('/create-order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ orderAmount: cartTotal, ...data })
+                });
+                const responseData = await res.json();
+
+                if (responseData.payment_session_id) {
+                    // Open Cashfree standard checkout modal
+                    cashfree.checkout({ paymentSessionId: responseData.payment_session_id, redirectTarget: "_self" });
+                } else {
+                    alert("Payment failed to initiate.");
+                }
+            } catch (err) { alert("Server error."); }
+            
+            btn.innerText = "Pay with Cashfree"; btn.disabled = false;
+        }
+
+        // --- SUBSCRIPTION LOGIC ---
+        function selectPlan(planId, elementId) {
             selectedPlan = planId;
-            document.querySelectorAll('.plan-card').forEach(card => card.classList.remove('active'));
-            element.classList.add('active');
+            document.querySelectorAll('.plan-item').forEach(el => el.classList.remove('selected'));
+            document.getElementById(elementId).classList.add('selected');
         }
 
         async function processSubscription() {
-            const btn = document.getElementById('subscribeBtn');
-            const name = document.getElementById('custName').value;
-            const email = document.getElementById('custEmail').value;
-            const phone = document.getElementById('custPhone').value;
+            const btn = document.getElementById('checkout-sub-btn');
+            const data = getCustomerData();
+            if(!data) return;
 
-            if (!name || !email || !phone) {
-                alert("Please fill in all your details to subscribe.");
-                return;
-            }
-
-            btn.innerText = "Creating secure mandate...";
-            btn.disabled = true;
+            btn.innerText = "Creating mandate..."; btn.disabled = true;
 
             try {
-                const response = await fetch('/create-subscription', {
+                // Call /create-subscription on Backend
+                const res = await fetch('/create-subscription', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        planId: selectedPlan,
-                        customerName: name,
-                        customerEmail: email,
-                        customerPhone: phone
-                    })
+                    body: JSON.stringify({ planId: selectedPlan, ...data })
                 });
+                const responseData = await res.json();
 
-                const data = await response.json();
-
-                if (data.authLink) {
-                    // Redirect customer to Cashfree to securely authorize the recurring payment
-                    window.location.href = data.authLink;
+                if (responseData.authLink) {
+                    // Redirect to Cashfree Subscription Authorization Link
+                    window.location.href = responseData.authLink;
                 } else {
-                    alert("Failed to create subscription. Ensure you created the Plan in your Cashfree Dashboard.");
-                    btn.innerText = "Authorize Subscription";
-                    btn.disabled = false;
+                    alert("Failed to initiate subscription. Did you create the plans in the dashboard?");
                 }
-            } catch (err) {
-                console.error(err);
-                alert("Server error. Check terminal logs.");
-                btn.innerText = "Authorize Subscription";
-                btn.disabled = false;
+            } catch (err) { alert("Server error."); }
+
+            btn.innerText = "Authorize Subscription"; btn.disabled = false;
+        }
+
+        // --- HELPER FUNCTION ---
+        function getCustomerData() {
+            const customerName = document.getElementById('cName').value;
+            const customerEmail = document.getElementById('cEmail').value;
+            const customerPhone = document.getElementById('cPhone').value;
+            if (!customerName || !customerEmail || !customerPhone) {
+                alert("Please fill in your details."); return null;
             }
+            return { customerName, customerEmail, customerPhone };
         }
     </script>
 </body>
