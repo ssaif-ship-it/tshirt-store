@@ -3,202 +3,398 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Threads & Co.</title>
-    <!-- Cashfree SDK for One-Time Payments -->
+    <title>Threads | Minimalist Apparel</title>
+    <!-- Cashfree SDK -->
     <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
-        :root { --primary: #0f172a; --accent: #2563eb; --bg: #f8fafc; --card: #ffffff; }
-        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
-        body { background: var(--bg); color: var(--primary); padding: 40px 20px; display: flex; flex-direction: column; align-items: center; }
-        
-        .header { text-align: center; margin-bottom: 30px; }
-        .header h1 { font-size: 2rem; }
-        
-        /* Toggle Switch */
-        .mode-toggle { display: flex; background: #e2e8f0; padding: 5px; border-radius: 30px; margin-bottom: 40px; width: fit-content; }
-        .mode-btn { padding: 10px 25px; border: none; background: none; border-radius: 25px; font-weight: 600; cursor: pointer; transition: 0.3s; color: #64748b; }
-        .mode-btn.active { background: var(--card); color: var(--primary); box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        /* Apple-Inspired Design System */
+        :root {
+            --bg-color: #f5f5f7;
+            --text-main: #1d1d1f;
+            --text-secondary: #86868b;
+            --apple-blue: #0071e3;
+            --apple-blue-hover: #0077ed;
+            --card-bg: rgba(255, 255, 255, 0.7);
+            --border-radius: 18px;
+            --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
 
-        .container { max-width: 1000px; width: 100%; display: grid; grid-template-columns: 1.2fr 1fr; gap: 30px; }
-        @media (max-width: 768px) { .container { grid-template-columns: 1fr; } }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-stack); }
 
-        /* Sections */
-        .section-card { background: var(--card); padding: 25px; border-radius: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            -webkit-font-smoothing: antialiased;
+            padding-bottom: 80px;
+        }
+
+        /* Glassmorphic Header */
+        header {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(245, 245, 247, 0.8);
+            backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            padding: 16px 0; text-align: center;
+        }
+        
+        header h1 { font-size: 21px; font-weight: 600; letter-spacing: -0.5px; }
+
+        /* iOS Segmented Control (Toggle) */
+        .toggle-container {
+            display: flex; justify-content: center; margin: 40px 0;
+        }
+        .segmented-control {
+            background: #e3e3e6; padding: 4px; border-radius: 980px;
+            display: inline-flex; position: relative;
+        }
+        .segmented-btn {
+            padding: 10px 24px; border: none; background: transparent;
+            font-size: 14px; font-weight: 500; color: var(--text-main);
+            border-radius: 980px; cursor: pointer; transition: all 0.3s ease;
+            position: relative; z-index: 2;
+        }
+        .segmented-btn.active {
+            background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.08); font-weight: 600;
+        }
+
+        .main-layout {
+            max-width: 1200px; margin: 0 auto; padding: 0 24px;
+            display: grid; grid-template-columns: 1fr 380px; gap: 40px;
+        }
+        @media (max-width: 900px) { .main-layout { grid-template-columns: 1fr; } }
+
+        /* Store Grid */
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
         .hidden { display: none !important; }
 
-        /* Items Grid */
-        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-        .item { border: 1px solid #e2e8f0; padding: 15px; border-radius: 12px; text-align: center; cursor: pointer; transition: 0.2s; }
-        .item:hover { border-color: var(--accent); }
-        .item.selected { border: 2px solid var(--accent); background: #eff6ff; }
-        .price { font-size: 1.2rem; font-weight: 700; color: var(--accent); margin-top: 10px; }
+        .product-card {
+            background: var(--card-bg); border-radius: var(--border-radius);
+            padding: 16px; transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.5); cursor: pointer;
+        }
+        .product-card:hover { transform: scale(1.02); box-shadow: 0 10px 40px rgba(0,0,0,0.08); }
+        
+        .product-image {
+            width: 100%; height: 280px; object-fit: cover;
+            border-radius: 12px; margin-bottom: 16px;
+        }
+        
+        .product-info { display: flex; justify-content: space-between; align-items: flex-start; }
+        .product-title { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+        .product-price { font-size: 15px; color: var(--text-secondary); }
+        
+        /* Complexity: Size Selector */
+        .size-selector { display: flex; gap: 6px; margin-top: 12px; }
+        .size-btn {
+            width: 30px; height: 30px; border-radius: 50%; border: 1px solid #d2d2d7;
+            background: transparent; font-size: 12px; cursor: pointer; transition: 0.2s;
+        }
+        .size-btn:hover { border-color: var(--text-main); }
+        .add-btn {
+            width: 100%; padding: 12px; border-radius: 980px; border: none;
+            background: #f5f5f7; color: var(--apple-blue); font-weight: 600;
+            margin-top: 16px; cursor: pointer; transition: 0.2s;
+        }
+        .add-btn:hover { background: var(--apple-blue); color: #fff; }
 
-        /* Inputs & Buttons */
-        .form-group { margin-bottom: 15px; }
-        input { width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: 5px; outline: none; }
-        input:focus { border-color: var(--accent); }
-        .btn { width: 100%; background: var(--primary); color: white; border: none; padding: 15px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 1rem; margin-top: 10px; }
-        .btn:hover { background: #1e293b; }
-        .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+        /* Subscription Cards */
+        .plan-card {
+            background: #fff; border-radius: var(--border-radius); padding: 32px;
+            text-align: center; border: 2px solid transparent; cursor: pointer;
+            transition: all 0.3s ease; box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+        }
+        .plan-card.active { border-color: var(--apple-blue); box-shadow: 0 8px 30px rgba(0, 113, 227, 0.15); }
+        .plan-icon { font-size: 40px; margin-bottom: 16px; }
+        .plan-title { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+        .plan-price { font-size: 18px; color: var(--text-secondary); margin-bottom: 24px; }
+        .plan-features { list-style: none; text-align: left; font-size: 14px; color: var(--text-secondary); }
+        .plan-features li { margin-bottom: 12px; padding-left: 24px; position: relative; }
+        .plan-features li::before { content: 'SF'; font-family: "Apple Color Emoji"; position: absolute; left: 0; color: var(--apple-blue); }
+
+        /* Floating Checkout Panel */
+        .checkout-panel {
+            background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(20px);
+            border-radius: var(--border-radius); padding: 32px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.05); height: fit-content;
+            position: sticky; top: 100px;
+        }
+        
+        .panel-title { font-size: 21px; font-weight: 600; margin-bottom: 24px; }
+        
+        /* Cart List */
+        .cart-items { margin-bottom: 24px; border-bottom: 1px solid #d2d2d7; padding-bottom: 16px; }
+        .cart-item { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 12px; }
+        .cart-item-title { font-weight: 500; }
+        .cart-item-price { color: var(--text-secondary); }
+        .total-row { display: flex; justify-content: space-between; font-size: 19px; font-weight: 600; margin-bottom: 24px; }
+
+        /* Apple Inputs */
+        .input-group { margin-bottom: 16px; }
+        .input-group input {
+            width: 100%; padding: 14px 16px; border-radius: 12px;
+            border: 1px solid transparent; background: #f5f5f7;
+            font-size: 15px; outline: none; transition: all 0.2s;
+        }
+        .input-group input:focus {
+            background: #fff; border-color: var(--apple-blue);
+            box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.1);
+        }
+
+        .checkout-btn {
+            width: 100%; padding: 16px; border-radius: 980px; border: none;
+            background: var(--apple-blue); color: #fff; font-size: 17px;
+            font-weight: 600; cursor: pointer; transition: 0.2s;
+        }
+        .checkout-btn:hover { background: var(--apple-blue-hover); }
+        .checkout-btn:disabled { background: #d2d2d7; cursor: not-allowed; }
+
     </style>
 </head>
 <body>
 
-    <div class="header">
-        <h1>Threads & Co.</h1>
-        <p>Premium Apparel & Subscriptions</p>
+    <header>
+        <h1>Threads.</h1>
+    </header>
+
+    <div class="toggle-container">
+        <div class="segmented-control">
+            <button class="segmented-btn active" id="btn-shop" onclick="switchMode('shop')">Shop Collection</button>
+            <button class="segmented-btn" id="btn-sub" onclick="switchMode('sub')">Subscribe & Save</button>
+        </div>
     </div>
 
-    <!-- The Toggle Switch -->
-    <div class="mode-toggle">
-        <button class="mode-btn active" id="btn-shop" onclick="switchMode('shop')">Shop One-Time</button>
-        <button class="mode-btn" id="btn-sub" onclick="switchMode('sub')">Subscribe & Save</button>
-    </div>
-
-    <div class="container">
-        <!-- LEFT SIDE: Dynamic Products / Plans -->
-        <div class="section-card">
-            
-            <!-- Store View (One-Time) -->
-            <div id="view-shop">
-                <h2 style="margin-bottom: 20px;">Add to Cart</h2>
-                <div class="grid">
-                    <div class="item" onclick="addToCart(499)">
-                        <h3>Classic White</h3>
-                        <div class="price">₹499</div>
-                        <p style="font-size: 0.8rem; margin-top: 5px; color: gray;">Click to add</p>
+    <div class="main-layout">
+        
+        <!-- LEFT: Dynamic Content -->
+        <div>
+            <!-- SHOP MODE -->
+            <div id="view-shop" class="products-grid">
+                <!-- Product 1 -->
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&q=80" class="product-image">
+                    <div class="product-info">
+                        <div>
+                            <div class="product-title">Essential White Tee</div>
+                            <div class="product-price">₹1,499</div>
+                        </div>
                     </div>
-                    <div class="item" onclick="addToCart(599)">
-                        <h3>Graphic Black</h3>
-                        <div class="price">₹599</div>
-                        <p style="font-size: 0.8rem; margin-top: 5px; color: gray;">Click to add</p>
+                    <div class="size-selector">
+                        <button class="size-btn">S</button><button class="size-btn">M</button><button class="size-btn">L</button>
                     </div>
+                    <button class="add-btn" onclick="addToCart('Essential White Tee', 1499)">Add to Bag</button>
                 </div>
-                <h3 style="margin-top: 20px;">Cart Total: ₹<span id="cart-total">0</span></h3>
-                <button style="margin-top:10px; padding: 5px 10px; border-radius:5px; border:1px solid #ccc; cursor:pointer;" onclick="clearCart()">Clear Cart</button>
+
+                <!-- Product 2 -->
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1503341455253-b2e723bb3dbb?w=600&q=80" class="product-image">
+                    <div class="product-info">
+                        <div>
+                            <div class="product-title">Midnight Black Tee</div>
+                            <div class="product-price">₹1,499</div>
+                        </div>
+                    </div>
+                    <div class="size-selector">
+                        <button class="size-btn">S</button><button class="size-btn">M</button><button class="size-btn">L</button>
+                    </div>
+                    <button class="add-btn" onclick="addToCart('Midnight Black Tee', 1499)">Add to Bag</button>
+                </div>
+
+                <!-- Product 3 -->
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&q=80" class="product-image">
+                    <div class="product-info">
+                        <div>
+                            <div class="product-title">Raw Denim Jacket</div>
+                            <div class="product-price">₹4,999</div>
+                        </div>
+                    </div>
+                    <div class="size-selector">
+                        <button class="size-btn">S</button><button class="size-btn">M</button><button class="size-btn">L</button>
+                    </div>
+                    <button class="add-btn" onclick="addToCart('Raw Denim Jacket', 4999)">Add to Bag</button>
+                </div>
+
+                <!-- Product 4 -->
+                <div class="product-card">
+                    <img src="https://images.unsplash.com/photo-1578587018452-892bace9949e?w=600&q=80" class="product-image">
+                    <div class="product-info">
+                        <div>
+                            <div class="product-title">Minimalist Hoodie</div>
+                            <div class="product-price">₹2,999</div>
+                        </div>
+                    </div>
+                    <div class="size-selector">
+                        <button class="size-btn">S</button><button class="size-btn">M</button><button class="size-btn">L</button>
+                    </div>
+                    <button class="add-btn" onclick="addToCart('Minimalist Hoodie', 2999)">Add to Bag</button>
+                </div>
             </div>
 
-            <!-- Subscription View (Recurring) -->
-            <div id="view-sub" class="hidden">
-                <h2 style="margin-bottom: 20px;">Choose a Plan</h2>
-                <div class="grid">
-                    <div class="item selected plan-item" id="plan-1" onclick="selectPlan('PLAN_MONTHLY', 'plan-1')">
-                        <h3>Monthly Essential</h3>
-                        <div class="price">₹999<span style="font-size:0.8rem; color:gray">/mo</span></div>
-                    </div>
-                    <div class="item plan-item" id="plan-2" onclick="selectPlan('PLAN_QUARTERLY', 'plan-2')">
-                        <h3>Quarterly Value</h3>
-                        <div class="price">₹2499<span style="font-size:0.8rem; color:gray">/qtr</span></div>
-                    </div>
+            <!-- SUB MODE -->
+            <div id="view-sub" class="products-grid hidden">
+                <div class="plan-card active" id="plan-1" onclick="selectPlan('PLAN_MONTHLY', 'plan-1')">
+                    <div class="plan-icon">📦</div>
+                    <div class="plan-title">Monthly Capsule</div>
+                    <div class="plan-price">₹1,999 / mo</div>
+                    <ul class="plan-features">
+                        <li>2 Curated Premium Items</li>
+                        <li>Free Expedited Shipping</li>
+                        <li>Cancel Anytime</li>
+                    </ul>
+                </div>
+                
+                <div class="plan-card" id="plan-2" onclick="selectPlan('PLAN_QUARTERLY', 'plan-2')">
+                    <div class="plan-icon">💎</div>
+                    <div class="plan-title">Quarterly Wardrobe</div>
+                    <div class="plan-price">₹4,999 / qtr</div>
+                    <ul class="plan-features">
+                        <li>6 Curated Premium Items</li>
+                        <li>Early Access to Drops</li>
+                        <li>Priority Support</li>
+                    </ul>
                 </div>
             </div>
-
         </div>
 
-        <!-- RIGHT SIDE: Universal Checkout Form -->
-        <div class="section-card">
-            <h2 style="margin-bottom: 20px;">Your Details</h2>
-            <div class="form-group">
-                <label>Full Name</label>
-                <input type="text" id="cName" placeholder="Alex Morgan">
-            </div>
-            <div class="form-group">
-                <label>Email</label>
-                <input type="email" id="cEmail" placeholder="alex@example.com">
-            </div>
-            <div class="form-group">
-                <label>Phone</label>
-                <input type="tel" id="cPhone" placeholder="9876543210">
+        <!-- RIGHT: Universal Checkout Panel -->
+        <div class="checkout-panel">
+            <h2 class="panel-title" id="checkout-title">Bag Summary</h2>
+            
+            <div id="cart-container" class="cart-items">
+                <div id="cart-list" style="color: var(--text-secondary); font-size: 14px;">Your bag is empty.</div>
             </div>
 
-            <!-- Dynamic Buttons based on mode -->
-            <button class="btn" id="checkout-shop-btn" onclick="processOneTime()">Pay with Cashfree</button>
-            <button class="btn hidden" id="checkout-sub-btn" onclick="processSubscription()">Authorize Subscription</button>
+            <div class="total-row">
+                <span>Total</span>
+                <span>₹<span id="cart-total">0</span></span>
+            </div>
+
+            <div class="input-group"><input type="text" id="cName" placeholder="First & Last Name"></div>
+            <div class="input-group"><input type="email" id="cEmail" placeholder="Email Address"></div>
+            <div class="input-group"><input type="tel" id="cPhone" placeholder="Phone Number"></div>
+
+            <!-- Dynamic Buttons (Exactly same API call logic as before) -->
+            <button class="checkout-btn" id="checkout-shop-btn" onclick="processOneTime()">Check Out</button>
+            <button class="checkout-btn hidden" id="checkout-sub-btn" onclick="processSubscription()">Subscribe Now</button>
         </div>
     </div>
 
     <script>
-        // State
-        let mode = 'shop'; // 'shop' or 'sub'
-        let cartTotal = 0;
+        // --- State Management ---
+        let mode = 'shop'; 
+        let cart = [];
         let selectedPlan = 'PLAN_MONTHLY';
-        
-        // Initialize Cashfree SDK (Only used for one-time payments)
         const cashfree = Cashfree({ mode: "sandbox" });
 
-        // --- UI TOGGLE LOGIC ---
+        // --- UI Interaction ---
         function switchMode(newMode) {
             mode = newMode;
-            // Update Toggle Buttons
+            
             document.getElementById('btn-shop').classList.toggle('active', mode === 'shop');
             document.getElementById('btn-sub').classList.toggle('active', mode === 'sub');
             
-            // Update Views
             document.getElementById('view-shop').classList.toggle('hidden', mode === 'sub');
             document.getElementById('view-sub').classList.toggle('hidden', mode === 'shop');
             
-            // Update Checkout Buttons
             document.getElementById('checkout-shop-btn').classList.toggle('hidden', mode === 'sub');
             document.getElementById('checkout-sub-btn').classList.toggle('hidden', mode === 'shop');
+
+            // Dynamic Panel Updates
+            document.getElementById('checkout-title').innerText = mode === 'shop' ? 'Bag Summary' : 'Subscription Details';
+            document.getElementById('cart-container').style.display = mode === 'shop' ? 'block' : 'none';
+            
+            if (mode === 'sub') {
+                document.getElementById('cart-total').innerText = selectedPlan === 'PLAN_MONTHLY' ? '1,999' : '4,999';
+            } else {
+                updateCartUI();
+            }
         }
 
-        // --- ONE-TIME STORE LOGIC ---
-        function addToCart(price) {
-            cartTotal += price;
-            document.getElementById('cart-total').innerText = cartTotal;
+        // --- Complex Cart Logic ---
+        function addToCart(name, price) {
+            cart.push({ name, price });
+            updateCartUI();
         }
 
-        function clearCart() {
-            cartTotal = 0;
-            document.getElementById('cart-total').innerText = cartTotal;
+        function updateCartUI() {
+            const list = document.getElementById('cart-list');
+            const totalEl = document.getElementById('cart-total');
+            
+            if (cart.length === 0) {
+                list.innerHTML = 'Your bag is empty.';
+                totalEl.innerText = '0';
+                return;
+            }
+
+            let html = '';
+            let total = 0;
+            cart.forEach((item, index) => {
+                total += item.price;
+                html += `
+                <div class="cart-item">
+                    <span class="cart-item-title">${item.name}</span>
+                    <span class="cart-item-price">₹${item.price}</span>
+                </div>`;
+            });
+            
+            list.innerHTML = html;
+            totalEl.innerText = total.toLocaleString('en-IN');
+        }
+
+        function selectPlan(planId, elementId) {
+            selectedPlan = planId;
+            document.querySelectorAll('.plan-card').forEach(el => el.classList.remove('active'));
+            document.getElementById(elementId).classList.add('active');
+            document.getElementById('cart-total').innerText = planId === 'PLAN_MONTHLY' ? '1,999' : '4,999';
+        }
+
+        // --- Exact API Integrations (Unchanged) ---
+        function getCustomerData() {
+            const customerName = document.getElementById('cName').value;
+            const customerEmail = document.getElementById('cEmail').value;
+            const customerPhone = document.getElementById('cPhone').value;
+            if (!customerName || !customerEmail || !customerPhone) {
+                alert("Please fill in your shipping details."); return null;
+            }
+            return { customerName, customerEmail, customerPhone };
         }
 
         async function processOneTime() {
-            if (cartTotal === 0) return alert("Your cart is empty!");
+            const totalAmount = cart.reduce((sum, item) => sum + item.price, 0);
+            if (totalAmount === 0) return alert("Your bag is empty.");
             
-            const btn = document.getElementById('checkout-shop-btn');
             const data = getCustomerData();
             if(!data) return;
 
-            btn.innerText = "Loading..."; btn.disabled = true;
+            const btn = document.getElementById('checkout-shop-btn');
+            btn.innerText = "Processing securely..."; btn.disabled = true;
 
             try {
-                // Call /create-order on Backend
                 const res = await fetch('/create-order', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ orderAmount: cartTotal, ...data })
+                    body: JSON.stringify({ orderAmount: totalAmount, ...data })
                 });
                 const responseData = await res.json();
 
                 if (responseData.payment_session_id) {
-                    // Open Cashfree standard checkout modal
                     cashfree.checkout({ paymentSessionId: responseData.payment_session_id, redirectTarget: "_self" });
                 } else {
                     alert("Payment failed to initiate.");
                 }
-            } catch (err) { alert("Server error."); }
+            } catch (err) { alert("Secure connection error."); }
             
-            btn.innerText = "Pay with Cashfree"; btn.disabled = false;
-        }
-
-        // --- SUBSCRIPTION LOGIC ---
-        function selectPlan(planId, elementId) {
-            selectedPlan = planId;
-            document.querySelectorAll('.plan-item').forEach(el => el.classList.remove('selected'));
-            document.getElementById(elementId).classList.add('selected');
+            btn.innerText = "Check Out"; btn.disabled = false;
         }
 
         async function processSubscription() {
-            const btn = document.getElementById('checkout-sub-btn');
             const data = getCustomerData();
             if(!data) return;
 
-            btn.innerText = "Creating mandate..."; btn.disabled = true;
+            const btn = document.getElementById('checkout-sub-btn');
+            btn.innerText = "Authorizing..."; btn.disabled = true;
 
             try {
-                // Call /create-subscription on Backend
                 const res = await fetch('/create-subscription', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -207,25 +403,13 @@
                 const responseData = await res.json();
 
                 if (responseData.authLink) {
-                    // Redirect to Cashfree Subscription Authorization Link
                     window.location.href = responseData.authLink;
                 } else {
-                    alert("Failed to initiate subscription. Did you create the plans in the dashboard?");
+                    alert("Subscription failed. Check dashboard configuration.");
                 }
-            } catch (err) { alert("Server error."); }
+            } catch (err) { alert("Secure connection error."); }
 
-            btn.innerText = "Authorize Subscription"; btn.disabled = false;
-        }
-
-        // --- HELPER FUNCTION ---
-        function getCustomerData() {
-            const customerName = document.getElementById('cName').value;
-            const customerEmail = document.getElementById('cEmail').value;
-            const customerPhone = document.getElementById('cPhone').value;
-            if (!customerName || !customerEmail || !customerPhone) {
-                alert("Please fill in your details."); return null;
-            }
-            return { customerName, customerEmail, customerPhone };
+            btn.innerText = "Subscribe Now"; btn.disabled = false;
         }
     </script>
 </body>
