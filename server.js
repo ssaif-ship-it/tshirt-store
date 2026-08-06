@@ -79,16 +79,43 @@ app.post('/create-subscription', async (req, res) => {
 // 3. WEBHOOK RECEIVER — Cashfree calls this server-to-server on payment events.
 // Signature scheme: base64(HMAC_SHA256(secret, timestamp + rawBody)), per Cashfree PG webhook docs.
 function verifyWebhookSignature(rawBody, timestamp, signature) {
-    if (!WEBHOOK_SECRET || !timestamp || !signature) return false;
+    if (!WEBHOOK_SECRET) {
+        console.warn('Webhook verify failed: CASHFREE_WEBHOOK_SECRET is not set on this server.');
+        return false;
+    }
+    if (!timestamp || !signature) {
+        console.warn('Webhook verify failed: missing x-webhook-timestamp or x-webhook-signature header.', {
+            hasTimestamp: !!timestamp, hasSignature: !!signature,
+        });
+        return false;
+    }
+    if (!rawBody) {
+        console.warn('Webhook verify failed: request body was empty/unparsed (check Content-Type sent by Cashfree).');
+        return false;
+    }
+
     const expected = crypto
         .createHmac('sha256', WEBHOOK_SECRET)
         .update(timestamp + rawBody)
         .digest('base64');
+
+    let match = false;
     try {
-        return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
+        match = crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
     } catch {
-        return false; // length mismatch etc. -> treat as invalid
+        match = false; // length mismatch etc.
     }
+
+    if (!match) {
+        console.warn('Webhook signature mismatch — secret or payload does not match Cashfree\'s.', {
+            timestamp,
+            rawBodyLength: rawBody.length,
+            secretLength: WEBHOOK_SECRET.length,
+            expectedSig: expected,
+            receivedSig: signature,
+        });
+    }
+    return match;
 }
 
 const ORDER_EVENT_STATUS = {
@@ -102,7 +129,7 @@ app.post('/cashfree-webhook', (req, res) => {
     const timestamp = req.headers['x-webhook-timestamp'];
 
     if (!verifyWebhookSignature(req.rawBody, timestamp, signature)) {
-        console.warn('Webhook rejected: signature verification failed');
+        console.warn('Webhook rejected: signature verification failed. Content-Type received:', req.headers['content-type']);
         return res.status(401).json({ error: 'Invalid signature' });
     }
 
