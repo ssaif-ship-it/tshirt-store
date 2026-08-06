@@ -97,7 +97,7 @@ const ORDER_EVENT_STATUS = {
     PAYMENT_USER_DROPPED_WEBHOOK: 'DROPPED',
 };
 
-app.post('/webhook', (req, res) => {
+app.post('/cashfree-webhook', (req, res) => {
     const signature = req.headers['x-webhook-signature'];
     const timestamp = req.headers['x-webhook-timestamp'];
 
@@ -140,8 +140,9 @@ app.post('/webhook', (req, res) => {
 });
 
 // 4. STATUS CHECK — used by the frontend after redirect back from Cashfree.
-// Never trust the return_url query params alone; always confirm with the
-// webhook cache or, failing that, a direct server-side call to Cashfree.
+// PAID is only ever reported once /cashfree-webhook has confirmed it — the
+// return_url query params are never trusted, and the direct Cashfree API
+// check below is only used to surface a decline sooner, never a success.
 app.get('/order-status/:orderId', async (req, res) => {
     const { orderId } = req.params;
     const cached = orderStore.get(orderId);
@@ -159,12 +160,10 @@ app.get('/order-status/:orderId', async (req, res) => {
             }
         });
 
+        // Note: PAID is intentionally absent — success must come from the webhook.
         const statusMap = {
-            PAID: 'PAID',
             EXPIRED: 'FAILED',
             TERMINATED: 'FAILED',
-            TERMINATION_REQUESTED: 'PENDING',
-            ACTIVE: 'PENDING',
         };
         const status = statusMap[response.data.order_status] || 'PENDING';
         const result = {
@@ -173,12 +172,12 @@ app.get('/order-status/:orderId', async (req, res) => {
             currency: response.data.order_currency,
             updatedAt: new Date().toISOString(),
         };
-        orderStore.set(orderId, result);
+        if (status === 'FAILED') orderStore.set(orderId, result);
         res.json({ source: 'api', ...result });
     } catch (error) {
         console.error('Order status check failed:', error.response ? error.response.data : error.message);
         if (cached) return res.json({ source: 'webhook', ...cached });
-        res.status(404).json({ status: 'UNKNOWN' });
+        res.json({ status: 'PENDING' });
     }
 });
 

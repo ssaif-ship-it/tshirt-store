@@ -525,6 +525,8 @@
         }
 
         // --- Payment / Subscription Status (webhook-verified) ---
+        let statusPollCancelled = false;
+
         function showStatusOverlay() {
             const el = document.getElementById('status-overlay');
             el.classList.remove('hidden');
@@ -532,6 +534,7 @@
         }
 
         function closeStatusOverlay() {
+            statusPollCancelled = true;
             const el = document.getElementById('status-overlay');
             el.classList.remove('visible');
             setTimeout(() => el.classList.add('hidden'), 250);
@@ -559,17 +562,32 @@
             el.classList.remove('hidden');
         }
 
+        // Success is reported ONLY when the backend has a webhook-confirmed
+        // PAID status — this polls indefinitely (slowing down over time)
+        // rather than ever guessing success from a timeout.
         async function pollOrderStatus(orderId, attempt = 0) {
+            if (statusPollCancelled) return;
             showStatusOverlay();
-            setStatusView('⏳', 'Confirming your payment…', "Hang tight — we're verifying with Cashfree.", true);
+
+            const isSlow = attempt >= 10;
+            setStatusView(
+                '⏳',
+                isSlow ? 'Still confirming…' : 'Confirming your payment…',
+                isSlow
+                    ? "Cashfree hasn't sent confirmation yet. We'll keep checking automatically — feel free to keep this tab open."
+                    : "Hang tight — we're waiting for Cashfree's payment confirmation.",
+                true
+            );
 
             let data;
             try {
                 const res = await fetch(`/order-status/${orderId}`);
                 data = await res.json();
             } catch (err) {
-                data = { status: 'UNKNOWN' };
+                data = { status: 'PENDING' };
             }
+
+            if (statusPollCancelled) return;
 
             if (data.status === 'PAID') {
                 setStatusView('✅', 'Payment Successful', "Your order is confirmed. We'll email you a receipt shortly.", false);
@@ -582,16 +600,23 @@
                 showStatusDetails(data, orderId);
                 return;
             }
-            if (attempt < 8) {
-                setTimeout(() => pollOrderStatus(orderId, attempt + 1), 2500);
-            } else {
-                setStatusView('🔄', 'Still Processing', "This is taking longer than usual. We'll confirm your order automatically once Cashfree responds.", false);
-            }
+
+            setTimeout(() => pollOrderStatus(orderId, attempt + 1), attempt < 10 ? 3000 : 8000);
         }
 
         async function pollSubscriptionStatus(subId, attempt = 0) {
+            if (statusPollCancelled) return;
             showStatusOverlay();
-            setStatusView('⏳', 'Confirming your subscription…', "Hang tight — we're verifying with Cashfree.", true);
+
+            const isSlow = attempt >= 6;
+            setStatusView(
+                '⏳',
+                isSlow ? 'Still confirming…' : 'Confirming your subscription…',
+                isSlow
+                    ? "This is taking longer than usual. We'll keep checking automatically."
+                    : "Hang tight — we're verifying with Cashfree.",
+                true
+            );
 
             let data;
             try {
@@ -600,6 +625,8 @@
             } catch (err) {
                 data = { status: 'PENDING' };
             }
+
+            if (statusPollCancelled) return;
 
             const status = (data.status || '').toUpperCase();
             if (status.includes('ACTIVE')) {
@@ -610,11 +637,8 @@
                 setStatusView('❌', 'Subscription Not Confirmed', "We couldn't confirm your mandate. Please try again.", false);
                 return;
             }
-            if (attempt < 4) {
-                setTimeout(() => pollSubscriptionStatus(subId, attempt + 1), 2500);
-            } else {
-                setStatusView('📬', 'Authorization Received', "We're waiting on final confirmation from your bank — check your email shortly.", false);
-            }
+
+            setTimeout(() => pollSubscriptionStatus(subId, attempt + 1), attempt < 6 ? 3000 : 8000);
         }
 
         (function checkReturnFromCheckout() {
