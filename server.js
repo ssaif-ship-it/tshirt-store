@@ -33,7 +33,7 @@ const subscriptionStore = new Map();
 app.post('/create-order', async (req, res) => {
     try {
        const orderId = 'ORD_' + Date.now();
-const response = await axios.post(`${CF_ENVIRONMENT}/orders`, {
+const response = await axios.post(`${CF_ENVIRONMENT}/pg/orders`, {
             order_id: orderId,
             order_amount: req.body.orderAmount,
             order_currency: "INR",
