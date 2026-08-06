@@ -17,9 +17,27 @@
             --apple-blue-hover: #0077ed;
             --apple-red: #ff3b30;
             --apple-green: #34c759;
+            --apple-orange: #ff9f0a;
             --card-bg: rgba(255, 255, 255, 0.7);
+            --surface: #ffffff;
+            --surface-soft: #f5f5f7;
+            --surface-inset: #e3e3e6;
+            --border-soft: rgba(0, 0, 0, 0.08);
             --border-radius: 18px;
             --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #000000;
+                --text-main: #f5f5f7;
+                --text-secondary: #98989d;
+                --card-bg: rgba(28, 28, 30, 0.72);
+                --surface: #1c1c1e;
+                --surface-soft: #2c2c2e;
+                --surface-inset: #1c1c1e;
+                --border-soft: rgba(255, 255, 255, 0.1);
+            }
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-stack); }
@@ -29,26 +47,40 @@
             color: var(--text-main);
             -webkit-font-smoothing: antialiased;
             padding-bottom: 80px;
+            position: relative;
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        body::before {
+            content: '';
+            position: fixed; top: -220px; left: 50%; transform: translateX(-50%);
+            width: 900px; height: 420px; max-width: 160vw;
+            background: radial-gradient(circle, rgba(0, 113, 227, 0.14), transparent 70%);
+            pointer-events: none; z-index: -1;
         }
 
         /* Glassmorphic Header */
         header {
             position: sticky; top: 0; z-index: 100;
-            background: rgba(245, 245, 247, 0.8);
+            background: color-mix(in srgb, var(--bg-color) 82%, transparent);
             backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-            border-bottom: 1px solid rgba(0,0,0,0.05);
+            border-bottom: 1px solid var(--border-soft);
             padding: 16px 0 14px; text-align: center;
         }
 
-        header h1 { font-size: 21px; font-weight: 600; letter-spacing: -0.5px; }
-        header .tagline { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+        header h1 {
+            font-size: 21px; font-weight: 600; letter-spacing: -0.5px;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        header .tagline { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
 
         /* iOS Segmented Control (Toggle) */
         .toggle-container {
             display: flex; justify-content: center; margin: 40px 0;
         }
         .segmented-control {
-            background: #e3e3e6; padding: 4px; border-radius: 980px;
+            background: var(--surface-inset); padding: 4px; border-radius: 980px;
             display: inline-flex; position: relative;
         }
         .segmented-btn {
@@ -58,7 +90,7 @@
             position: relative; z-index: 2;
         }
         .segmented-btn.active {
-            background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.08); font-weight: 600;
+            background: var(--surface); box-shadow: 0 2px 8px rgba(0,0,0,0.08); font-weight: 600;
         }
 
         .main-layout {
@@ -68,49 +100,65 @@
         @media (max-width: 900px) { .main-layout { grid-template-columns: 1fr; } }
 
         /* Store Grid */
-        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 24px; }
         .hidden { display: none !important; }
 
         .product-card {
             background: var(--card-bg); border-radius: var(--border-radius);
             padding: 16px; transition: transform 0.3s ease, box-shadow 0.3s ease;
-            border: 1px solid rgba(255,255,255,0.5); cursor: default;
+            border: 1px solid var(--border-soft); cursor: default;
             animation: fadeInUp 0.5s ease both;
         }
+        .product-card:nth-child(2) { animation-delay: 0.05s; }
+        .product-card:nth-child(3) { animation-delay: 0.1s; }
+        .product-card:nth-child(4) { animation-delay: 0.15s; }
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-        .product-card:hover { transform: scale(1.02); box-shadow: 0 10px 40px rgba(0,0,0,0.08); }
+        .product-card:hover { transform: scale(1.02); box-shadow: 0 10px 40px rgba(0,0,0,0.12); }
 
+        .product-image-wrap { position: relative; margin-bottom: 16px; }
         .product-image {
-            width: 100%; height: 280px; object-fit: cover;
-            border-radius: 12px; margin-bottom: 16px;
+            width: 100%; aspect-ratio: 4 / 5; object-fit: cover; display: block;
+            border-radius: 12px;
+        }
+        .badge {
+            position: absolute; top: 10px; left: 10px;
+            background: rgba(0,0,0,0.72); color: #fff; font-size: 11px; font-weight: 600;
+            padding: 5px 11px; border-radius: 980px; letter-spacing: 0.2px;
+            backdrop-filter: blur(6px);
         }
 
         .product-info { display: flex; justify-content: space-between; align-items: flex-start; }
         .product-title { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
-        .product-price { font-size: 15px; color: var(--text-secondary); }
+        .product-price { font-size: 15px; color: var(--text-secondary); white-space: nowrap; padding-left: 12px; }
+        .product-rating {
+            font-size: 12px; color: var(--text-secondary);
+            margin-top: 4px; display: flex; align-items: center; gap: 4px;
+        }
+        .product-rating .stars { color: var(--apple-orange); }
 
         /* Size Selector */
-        .size-selector { display: flex; gap: 6px; margin-top: 12px; }
+        .size-selector { display: flex; gap: 6px; margin-top: 14px; }
         .size-btn {
-            width: 30px; height: 30px; border-radius: 50%; border: 1px solid #d2d2d7;
-            background: transparent; font-size: 12px; cursor: pointer; transition: 0.2s;
+            width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--border-soft);
+            background: transparent; color: var(--text-main); font-size: 12px; cursor: pointer; transition: 0.2s;
         }
         .size-btn:hover { border-color: var(--text-main); }
-        .size-btn.selected { background: var(--text-main); border-color: var(--text-main); color: #fff; }
+        .size-btn.selected { background: var(--text-main); border-color: var(--text-main); color: var(--bg-color); }
         .add-btn {
             width: 100%; padding: 12px; border-radius: 980px; border: none;
-            background: #f5f5f7; color: var(--apple-blue); font-weight: 600;
+            background: var(--surface-soft); color: var(--apple-blue); font-weight: 600;
             margin-top: 16px; cursor: pointer; transition: 0.2s;
         }
         .add-btn:hover { background: var(--apple-blue); color: #fff; }
+        .add-btn:active, .checkout-btn:active { transform: scale(0.98); }
 
         /* Subscription Cards */
         .plan-card {
-            background: #fff; border-radius: var(--border-radius); padding: 32px;
+            background: var(--surface); border-radius: var(--border-radius); padding: 32px;
             text-align: center; border: 2px solid transparent; cursor: pointer;
-            transition: all 0.3s ease; box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+            transition: all 0.3s ease; box-shadow: 0 4px 20px rgba(0,0,0,0.06);
         }
-        .plan-card.active { border-color: var(--apple-blue); box-shadow: 0 8px 30px rgba(0, 113, 227, 0.15); }
+        .plan-card.active { border-color: var(--apple-blue); box-shadow: 0 8px 30px rgba(0, 113, 227, 0.18); }
         .plan-icon { font-size: 40px; margin-bottom: 16px; }
         .plan-title { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
         .plan-price { font-size: 18px; color: var(--text-secondary); margin-bottom: 24px; }
@@ -120,16 +168,16 @@
 
         /* Floating Checkout Panel */
         .checkout-panel {
-            background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(20px);
+            background: var(--card-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
             border-radius: var(--border-radius); padding: 32px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.05); height: fit-content;
-            position: sticky; top: 100px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.06); height: fit-content;
+            position: sticky; top: 100px; border: 1px solid var(--border-soft);
         }
 
         .panel-title { font-size: 21px; font-weight: 600; margin-bottom: 24px; }
 
         /* Cart List */
-        .cart-items { margin-bottom: 24px; border-bottom: 1px solid #d2d2d7; padding-bottom: 16px; }
+        .cart-items { margin-bottom: 24px; border-bottom: 1px solid var(--border-soft); padding-bottom: 16px; }
         .cart-item { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-bottom: 12px; }
         .cart-item-title { font-weight: 500; display: block; }
         .cart-item-size { font-size: 12px; color: var(--text-secondary); }
@@ -137,7 +185,7 @@
         .cart-item-price { color: var(--text-secondary); }
         .remove-btn {
             width: 20px; height: 20px; border-radius: 50%; border: none;
-            background: #e3e3e6; color: var(--text-secondary); font-size: 13px;
+            background: var(--surface-inset); color: var(--text-secondary); font-size: 13px;
             line-height: 1; cursor: pointer; transition: 0.2s;
         }
         .remove-btn:hover { background: var(--apple-red); color: #fff; }
@@ -147,12 +195,13 @@
         .input-group { margin-bottom: 16px; }
         .input-group input {
             width: 100%; padding: 14px 16px; border-radius: 12px;
-            border: 1px solid transparent; background: #f5f5f7;
+            border: 1px solid transparent; background: var(--surface-soft); color: var(--text-main);
             font-size: 15px; outline: none; transition: all 0.2s;
         }
+        .input-group input::placeholder { color: var(--text-secondary); }
         .input-group input:focus {
-            background: #fff; border-color: var(--apple-blue);
-            box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.1);
+            background: var(--surface); border-color: var(--apple-blue);
+            box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.15);
         }
 
         .checkout-btn {
@@ -161,7 +210,7 @@
             font-weight: 600; cursor: pointer; transition: 0.2s;
         }
         .checkout-btn:hover { background: var(--apple-blue-hover); }
-        .checkout-btn:disabled { background: #d2d2d7; cursor: not-allowed; }
+        .checkout-btn:disabled { background: var(--surface-inset); color: var(--text-secondary); cursor: not-allowed; }
 
         .secure-note {
             text-align: center; font-size: 12px; color: var(--text-secondary);
@@ -173,7 +222,7 @@
             position: fixed; bottom: 24px; left: 50%;
             transform: translateX(-50%) translateY(20px);
             background: #1d1d1f; color: #fff; padding: 14px 22px; border-radius: 12px;
-            font-size: 14px; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+            font-size: 14px; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
             opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease;
             z-index: 500; max-width: 90vw; text-align: center;
         }
@@ -181,16 +230,16 @@
 
         /* Payment Status Overlay */
         .status-overlay {
-            position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+            position: fixed; inset: 0; background: rgba(0,0,0,0.45);
             backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
             display: flex; align-items: center; justify-content: center;
             z-index: 1000; padding: 24px; opacity: 0; transition: opacity 0.25s ease;
         }
         .status-overlay.visible { opacity: 1; }
         .status-card {
-            background: #fff; border-radius: var(--border-radius); padding: 40px 32px;
+            background: var(--surface); color: var(--text-main); border-radius: var(--border-radius); padding: 40px 32px;
             max-width: 380px; width: 100%; text-align: center;
-            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
             transform: scale(0.92); transition: transform 0.25s ease;
         }
         .status-overlay.visible .status-card { transform: scale(1); }
@@ -199,7 +248,7 @@
         @keyframes spin { to { transform: rotate(360deg); } }
         .status-title { font-size: 22px; font-weight: 600; margin-bottom: 8px; }
         .status-message { font-size: 14px; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.5; }
-        .status-details { background: #f5f5f7; border-radius: 12px; padding: 16px; margin-bottom: 20px; text-align: left; }
+        .status-details { background: var(--surface-soft); border-radius: 12px; padding: 16px; margin-bottom: 20px; text-align: left; }
         .status-details .detail-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
         .status-details .detail-row:last-child { margin-bottom: 0; }
         .status-details .detail-row span:first-child { color: var(--text-secondary); }
@@ -209,7 +258,7 @@
 <body>
 
     <header>
-        <h1>Threads.</h1>
+        <h1><span>👕</span> Threads.</h1>
         <div class="tagline">Minimalist essentials, thoughtfully made.</div>
     </header>
 
@@ -228,79 +277,94 @@
             <div id="view-shop" class="products-grid">
                 <!-- Product 1 -->
                 <div class="product-card">
-                    <img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&q=80" class="product-image">
+                    <div class="product-image-wrap">
+                        <img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&q=80" class="product-image">
+                        <span class="badge">Bestseller</span>
+                    </div>
                     <div class="product-info">
                         <div>
                             <div class="product-title">Essential White Tee</div>
-                            <div class="product-price">₹1,499</div>
+                            <div class="product-rating"><span class="stars">★★★★★</span> 4.8 (120)</div>
                         </div>
+                        <div class="product-price">₹1</div>
                     </div>
                     <div class="size-selector">
                         <button class="size-btn" data-size="S" onclick="selectSize(this)">S</button>
                         <button class="size-btn selected" data-size="M" onclick="selectSize(this)">M</button>
                         <button class="size-btn" data-size="L" onclick="selectSize(this)">L</button>
                     </div>
-                    <button class="add-btn" onclick="addToCart(this, 'Essential White Tee', 1499)">Add to Bag</button>
+                    <button class="add-btn" onclick="addToCart(this, 'Essential White Tee', 1)">Add to Bag</button>
                 </div>
 
                 <!-- Product 2 -->
                 <div class="product-card">
-                    <img src="https://images.unsplash.com/photo-1503341455253-b2e723bb3dbb?w=600&q=80" class="product-image">
+                    <div class="product-image-wrap">
+                        <img src="https://images.unsplash.com/photo-1503341455253-b2e723bb3dbb?w=600&q=80" class="product-image">
+                    </div>
                     <div class="product-info">
                         <div>
                             <div class="product-title">Midnight Black Tee</div>
-                            <div class="product-price">₹1,499</div>
+                            <div class="product-rating"><span class="stars">★★★★★</span> 4.7 (98)</div>
                         </div>
+                        <div class="product-price">₹1</div>
                     </div>
                     <div class="size-selector">
                         <button class="size-btn" data-size="S" onclick="selectSize(this)">S</button>
                         <button class="size-btn selected" data-size="M" onclick="selectSize(this)">M</button>
                         <button class="size-btn" data-size="L" onclick="selectSize(this)">L</button>
                     </div>
-                    <button class="add-btn" onclick="addToCart(this, 'Midnight Black Tee', 1499)">Add to Bag</button>
+                    <button class="add-btn" onclick="addToCart(this, 'Midnight Black Tee', 1)">Add to Bag</button>
                 </div>
 
                 <!-- Product 3 -->
                 <div class="product-card">
-                    <img src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&q=80" class="product-image">
+                    <div class="product-image-wrap">
+                        <img src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&q=80" class="product-image">
+                        <span class="badge">Limited</span>
+                    </div>
                     <div class="product-info">
                         <div>
                             <div class="product-title">Raw Denim Jacket</div>
-                            <div class="product-price">₹4,999</div>
+                            <div class="product-rating"><span class="stars">★★★★★</span> 4.9 (64)</div>
                         </div>
+                        <div class="product-price">₹2</div>
                     </div>
                     <div class="size-selector">
                         <button class="size-btn" data-size="S" onclick="selectSize(this)">S</button>
                         <button class="size-btn selected" data-size="M" onclick="selectSize(this)">M</button>
                         <button class="size-btn" data-size="L" onclick="selectSize(this)">L</button>
                     </div>
-                    <button class="add-btn" onclick="addToCart(this, 'Raw Denim Jacket', 4999)">Add to Bag</button>
+                    <button class="add-btn" onclick="addToCart(this, 'Raw Denim Jacket', 2)">Add to Bag</button>
                 </div>
 
                 <!-- Product 4 -->
                 <div class="product-card">
-                    <img src="https://images.unsplash.com/photo-1578587018452-892bace9949e?w=600&q=80" class="product-image">
+                    <div class="product-image-wrap">
+                        <img src="https://images.unsplash.com/photo-1632073143817-8cd5b2165e20?w=600&q=80" class="product-image">
+                        <span class="badge">New</span>
+                    </div>
                     <div class="product-info">
                         <div>
                             <div class="product-title">Minimalist Hoodie</div>
-                            <div class="product-price">₹2,999</div>
+                            <div class="product-rating"><span class="stars">★★★★★</span> 4.6 (41)</div>
                         </div>
+                        <div class="product-price">₹2</div>
                     </div>
                     <div class="size-selector">
                         <button class="size-btn" data-size="S" onclick="selectSize(this)">S</button>
                         <button class="size-btn selected" data-size="M" onclick="selectSize(this)">M</button>
                         <button class="size-btn" data-size="L" onclick="selectSize(this)">L</button>
                     </div>
-                    <button class="add-btn" onclick="addToCart(this, 'Minimalist Hoodie', 2999)">Add to Bag</button>
+                    <button class="add-btn" onclick="addToCart(this, 'Minimalist Hoodie', 2)">Add to Bag</button>
                 </div>
             </div>
 
             <!-- SUB MODE -->
             <div id="view-sub" class="products-grid hidden">
-                <div class="plan-card active" id="plan-1" onclick="selectPlan('PLAN_MONTHLY', 'plan-1')">
+                <div class="plan-card active" id="plan-1" onclick="selectPlan('PLAN_MONTHLY', 'plan-1', 1)">
                     <div class="plan-icon">📦</div>
                     <div class="plan-title">Monthly Capsule</div>
-                    <div class="plan-price">₹1,999 / mo</div>
+                    <div class="plan-price">₹1 / mo</div>
                     <ul class="plan-features">
                         <li>2 Curated Premium Items</li>
                         <li>Free Expedited Shipping</li>
@@ -308,10 +372,10 @@
                     </ul>
                 </div>
 
-                <div class="plan-card" id="plan-2" onclick="selectPlan('PLAN_QUARTERLY', 'plan-2')">
+                <div class="plan-card" id="plan-2" onclick="selectPlan('PLAN_QUARTERLY', 'plan-2', 2)">
                     <div class="plan-icon">💎</div>
                     <div class="plan-title">Quarterly Wardrobe</div>
-                    <div class="plan-price">₹4,999 / qtr</div>
+                    <div class="plan-price">₹2 / qtr</div>
                     <ul class="plan-features">
                         <li>6 Curated Premium Items</li>
                         <li>Early Access to Drops</li>
@@ -364,6 +428,7 @@
         let mode = 'shop';
         let cart = [];
         let selectedPlan = 'PLAN_MONTHLY';
+        let selectedPlanPrice = 1;
         const cashfree = Cashfree({ mode: "sandbox" });
 
         // --- Toast ---
@@ -394,7 +459,7 @@
             document.getElementById('cart-container').style.display = mode === 'shop' ? 'block' : 'none';
 
             if (mode === 'sub') {
-                document.getElementById('cart-total').innerText = selectedPlan === 'PLAN_MONTHLY' ? '1,999' : '4,999';
+                document.getElementById('cart-total').innerText = selectedPlanPrice;
             } else {
                 updateCartUI();
             }
@@ -453,11 +518,12 @@
             totalEl.innerText = total.toLocaleString('en-IN');
         }
 
-        function selectPlan(planId, elementId) {
+        function selectPlan(planId, elementId, price) {
             selectedPlan = planId;
+            selectedPlanPrice = price;
             document.querySelectorAll('.plan-card').forEach(el => el.classList.remove('active'));
             document.getElementById(elementId).classList.add('active');
-            document.getElementById('cart-total').innerText = planId === 'PLAN_MONTHLY' ? '1,999' : '4,999';
+            document.getElementById('cart-total').innerText = price;
         }
 
         // --- Exact API Integrations (Unchanged) ---
