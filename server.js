@@ -13,7 +13,10 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 const APP_ID = process.env.CASHFREE_APP_ID;
 const SECRET_KEY = process.env.CASHFREE_SECRET_KEY;
-const WEBHOOK_SECRET = process.env.CASHFREE_WEBHOOK_SECRET;
+// Cashfree signs webhooks with your Client Secret — there's no separate
+// webhook secret to configure. CASHFREE_WEBHOOK_SECRET is only an optional
+// override, for the rare setup that does issue a distinct one.
+const WEBHOOK_SECRET = process.env.CASHFREE_WEBHOOK_SECRET || SECRET_KEY;
 const API_VERSION = '2023-08-01';
 
 // In-memory order/subscription status cache, keyed by id.
@@ -80,7 +83,7 @@ app.post('/create-subscription', async (req, res) => {
 // Signature scheme: base64(HMAC_SHA256(secret, timestamp + rawBody)), per Cashfree PG webhook docs.
 function verifyWebhookSignature(rawBody, timestamp, signature) {
     if (!WEBHOOK_SECRET) {
-        console.warn('Webhook verify failed: CASHFREE_WEBHOOK_SECRET is not set on this server.');
+        console.warn('Webhook verify failed: CASHFREE_SECRET_KEY is not set on this server.');
         return false;
     }
     if (!timestamp || !signature) {
