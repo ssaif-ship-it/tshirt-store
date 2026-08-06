@@ -52,6 +52,7 @@ const response = await axios.post(`${CF_ENVIRONMENT}/pg/orders`, {
                 'Content-Type': 'application/json'
             }
         });
+        console.log('Cashfree order response:', response.data);
         orderStore.set(orderId, { status: 'PENDING', amount: req.body.orderAmount, currency: 'INR', updatedAt: new Date().toISOString() });
         res.json({ payment_session_id: response.data.payment_session_id });
     } catch (error) {
@@ -219,6 +220,13 @@ app.get('/order-status/:orderId', async (req, res) => {
 app.get('/subscription-status/:subId', (req, res) => {
     const cached = subscriptionStore.get(req.params.subId);
     res.json(cached ? { source: 'webhook', ...cached } : { status: 'PENDING' });
+});
+
+// Lets the frontend Cashfree SDK match whichever environment this server is
+// actually pointed at, instead of hardcoding "sandbox"/"production" separately
+// in two places and risking them drifting apart.
+app.get('/config', (req, res) => {
+    res.json({ mode: CF_ENVIRONMENT.includes('sandbox') ? 'sandbox' : 'production' });
 });
 
 app.listen(process.env.PORT || 3000, () => console.log('Server is running!'));

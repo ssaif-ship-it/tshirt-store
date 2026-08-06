@@ -429,7 +429,23 @@
         let cart = [];
         let selectedPlan = 'PLAN_MONTHLY';
         let selectedPlanPrice = 1;
-        const cashfree = Cashfree({ mode: "sandbox" });
+
+        // The SDK environment must match whatever CASHFREE_API_BASE_URL the
+        // server is using — a payment_session_id from one environment isn't
+        // valid against the SDK in the other. Fetched from /config instead of
+        // hardcoded so the two can never drift apart.
+        let cashfree = null;
+        (async function initCashfreeSDK() {
+            let cfMode = 'production';
+            try {
+                const res = await fetch('/config');
+                const config = await res.json();
+                if (config.mode === 'sandbox') cfMode = 'sandbox';
+            } catch (err) {
+                console.error('Could not reach /config — defaulting Cashfree SDK to production mode.', err);
+            }
+            cashfree = Cashfree({ mode: cfMode });
+        })();
 
         // --- Toast ---
         let toastTimer = null;
@@ -540,6 +556,8 @@
         async function processOneTime() {
             const totalAmount = cart.reduce((sum, item) => sum + item.price, 0);
             if (totalAmount === 0) return showToast("Your bag is empty.");
+
+            if (!cashfree) return showToast("Still loading — please try again in a second.");
 
             const data = getCustomerData();
             if(!data) return;
