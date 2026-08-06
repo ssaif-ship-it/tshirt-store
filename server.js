@@ -28,7 +28,7 @@ const subscriptionStore = new Map();
 app.post('/create-order', async (req, res) => {
     try {
         const orderId = 'ORD_' + Date.now();
-        const response = await axios.post('https://sandbox.cashfree.com/pg/orders', {
+        const response = await axios.post('https://cashfree.com/pg/orders', {
             order_id: orderId,
             order_amount: req.body.orderAmount,
             order_currency: "INR",
@@ -58,7 +58,7 @@ app.post('/create-order', async (req, res) => {
 // 2. SUBSCRIPTION ENDPOINT (Recurring Mandates)
 app.post('/create-subscription', async (req, res) => {
     try {
-        const response = await axios.post('https://sandbox.cashfree.com/api/v2/subscriptions', {
+        const response = await axios.post('https://cashfree.com/api/v2/subscriptions', {
             subscriptionId: 'SUB_' + Date.now(),
             planId: req.body.planId,
             customerName: req.body.customerName,
@@ -182,7 +182,7 @@ app.get('/order-status/:orderId', async (req, res) => {
     }
 
     try {
-        const response = await axios.get(`https://sandbox.cashfree.com/pg/orders/${orderId}`, {
+        const response = await axios.get(`https://cashfree.com/pg/orders/${orderId}`, {
             headers: {
                 'x-client-id': APP_ID,
                 'x-client-secret': SECRET_KEY,
