@@ -18,6 +18,11 @@ const SECRET_KEY = process.env.CASHFREE_SECRET_KEY;
 // override, for the rare setup that does issue a distinct one.
 const WEBHOOK_SECRET = process.env.CASHFREE_WEBHOOK_SECRET || SECRET_KEY;
 const API_VERSION = '2023-08-01';
+const CF_ENVIRONMENT = process.env.CASHFREE_API_BASE_URL;
+if (!CF_ENVIRONMENT) {
+    console.error('FATAL: CASHFREE_API_BASE_URL environment variable not set.');
+    process.exit(1);
+}
 
 // In-memory order/subscription status cache, keyed by id.
 // Fine for a demo/single-instance app; swap for a real DB in production.
@@ -27,8 +32,8 @@ const subscriptionStore = new Map();
 // 1. ONE-TIME PAYMENT ENDPOINT (Standard Checkout)
 app.post('/create-order', async (req, res) => {
     try {
-        const orderId = 'ORD_' + Date.now();
-        const response = await axios.post('https://sandbox.cashfree.com/pg/orders', {
+       const orderId = 'ORD_' + Date.now();
+const response = await axios.post(`${CF_ENVIRONMENT}/orders`, {
             order_id: orderId,
             order_amount: req.body.orderAmount,
             order_currency: "INR",
@@ -58,7 +63,7 @@ app.post('/create-order', async (req, res) => {
 // 2. SUBSCRIPTION ENDPOINT (Recurring Mandates)
 app.post('/create-subscription', async (req, res) => {
     try {
-        const response = await axios.post('https://sandbox.cashfree.com/api/v2/subscriptions', {
+        const response = await axios.post(`${CF_ENVIRONMENT}/api/v2/subscriptions`, {
             subscriptionId: 'SUB_' + Date.now(),
             planId: req.body.planId,
             customerName: req.body.customerName,
@@ -182,7 +187,7 @@ app.get('/order-status/:orderId', async (req, res) => {
     }
 
     try {
-        const response = await axios.get(`https://sandbox.cashfree.com/pg/orders/${orderId}`, {
+        const response = await axios.get(`${CF_ENVIRONMENT}/pg/orders/${orderId}`, {
             headers: {
                 'x-client-id': APP_ID,
                 'x-client-secret': SECRET_KEY,
