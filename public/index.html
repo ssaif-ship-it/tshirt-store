@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Threads | Minimalist Apparel</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%91%95%3C/text%3E%3C/svg%3E">
     <!-- Cashfree SDK -->
     <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
     <style>
@@ -14,6 +15,8 @@
             --text-secondary: #86868b;
             --apple-blue: #0071e3;
             --apple-blue-hover: #0077ed;
+            --apple-red: #ff3b30;
+            --apple-green: #34c759;
             --card-bg: rgba(255, 255, 255, 0.7);
             --border-radius: 18px;
             --font-stack: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -34,10 +37,11 @@
             background: rgba(245, 245, 247, 0.8);
             backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
             border-bottom: 1px solid rgba(0,0,0,0.05);
-            padding: 16px 0; text-align: center;
+            padding: 16px 0 14px; text-align: center;
         }
-        
+
         header h1 { font-size: 21px; font-weight: 600; letter-spacing: -0.5px; }
+        header .tagline { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
 
         /* iOS Segmented Control (Toggle) */
         .toggle-container {
@@ -70,26 +74,29 @@
         .product-card {
             background: var(--card-bg); border-radius: var(--border-radius);
             padding: 16px; transition: transform 0.3s ease, box-shadow 0.3s ease;
-            border: 1px solid rgba(255,255,255,0.5); cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.5); cursor: default;
+            animation: fadeInUp 0.5s ease both;
         }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
         .product-card:hover { transform: scale(1.02); box-shadow: 0 10px 40px rgba(0,0,0,0.08); }
-        
+
         .product-image {
             width: 100%; height: 280px; object-fit: cover;
             border-radius: 12px; margin-bottom: 16px;
         }
-        
+
         .product-info { display: flex; justify-content: space-between; align-items: flex-start; }
         .product-title { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
         .product-price { font-size: 15px; color: var(--text-secondary); }
-        
-        /* Complexity: Size Selector */
+
+        /* Size Selector */
         .size-selector { display: flex; gap: 6px; margin-top: 12px; }
         .size-btn {
             width: 30px; height: 30px; border-radius: 50%; border: 1px solid #d2d2d7;
             background: transparent; font-size: 12px; cursor: pointer; transition: 0.2s;
         }
         .size-btn:hover { border-color: var(--text-main); }
+        .size-btn.selected { background: var(--text-main); border-color: var(--text-main); color: #fff; }
         .add-btn {
             width: 100%; padding: 12px; border-radius: 980px; border: none;
             background: #f5f5f7; color: var(--apple-blue); font-weight: 600;
@@ -109,7 +116,7 @@
         .plan-price { font-size: 18px; color: var(--text-secondary); margin-bottom: 24px; }
         .plan-features { list-style: none; text-align: left; font-size: 14px; color: var(--text-secondary); }
         .plan-features li { margin-bottom: 12px; padding-left: 24px; position: relative; }
-        .plan-features li::before { content: 'SF'; font-family: "Apple Color Emoji"; position: absolute; left: 0; color: var(--apple-blue); }
+        .plan-features li::before { content: '✓'; position: absolute; left: 0; color: var(--apple-blue); font-weight: 700; }
 
         /* Floating Checkout Panel */
         .checkout-panel {
@@ -118,14 +125,22 @@
             box-shadow: 0 10px 40px rgba(0,0,0,0.05); height: fit-content;
             position: sticky; top: 100px;
         }
-        
+
         .panel-title { font-size: 21px; font-weight: 600; margin-bottom: 24px; }
-        
+
         /* Cart List */
         .cart-items { margin-bottom: 24px; border-bottom: 1px solid #d2d2d7; padding-bottom: 16px; }
-        .cart-item { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 12px; }
-        .cart-item-title { font-weight: 500; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; font-size: 14px; margin-bottom: 12px; }
+        .cart-item-title { font-weight: 500; display: block; }
+        .cart-item-size { font-size: 12px; color: var(--text-secondary); }
+        .cart-item-right { display: flex; align-items: center; gap: 10px; }
         .cart-item-price { color: var(--text-secondary); }
+        .remove-btn {
+            width: 20px; height: 20px; border-radius: 50%; border: none;
+            background: #e3e3e6; color: var(--text-secondary); font-size: 13px;
+            line-height: 1; cursor: pointer; transition: 0.2s;
+        }
+        .remove-btn:hover { background: var(--apple-red); color: #fff; }
         .total-row { display: flex; justify-content: space-between; font-size: 19px; font-weight: 600; margin-bottom: 24px; }
 
         /* Apple Inputs */
@@ -148,12 +163,54 @@
         .checkout-btn:hover { background: var(--apple-blue-hover); }
         .checkout-btn:disabled { background: #d2d2d7; cursor: not-allowed; }
 
+        .secure-note {
+            text-align: center; font-size: 12px; color: var(--text-secondary);
+            margin-top: 14px;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed; bottom: 24px; left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: #1d1d1f; color: #fff; padding: 14px 22px; border-radius: 12px;
+            font-size: 14px; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+            opacity: 0; transition: opacity 0.3s ease, transform 0.3s ease;
+            z-index: 500; max-width: 90vw; text-align: center;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* Payment Status Overlay */
+        .status-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; padding: 24px; opacity: 0; transition: opacity 0.25s ease;
+        }
+        .status-overlay.visible { opacity: 1; }
+        .status-card {
+            background: #fff; border-radius: var(--border-radius); padding: 40px 32px;
+            max-width: 380px; width: 100%; text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+            transform: scale(0.92); transition: transform 0.25s ease;
+        }
+        .status-overlay.visible .status-card { transform: scale(1); }
+        .status-icon { font-size: 56px; margin-bottom: 16px; display: inline-block; }
+        .status-icon.spin { animation: spin 1.1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .status-title { font-size: 22px; font-weight: 600; margin-bottom: 8px; }
+        .status-message { font-size: 14px; color: var(--text-secondary); margin-bottom: 20px; line-height: 1.5; }
+        .status-details { background: #f5f5f7; border-radius: 12px; padding: 16px; margin-bottom: 20px; text-align: left; }
+        .status-details .detail-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+        .status-details .detail-row:last-child { margin-bottom: 0; }
+        .status-details .detail-row span:first-child { color: var(--text-secondary); }
+
     </style>
 </head>
 <body>
 
     <header>
         <h1>Threads.</h1>
+        <div class="tagline">Minimalist essentials, thoughtfully made.</div>
     </header>
 
     <div class="toggle-container">
@@ -164,7 +221,7 @@
     </div>
 
     <div class="main-layout">
-        
+
         <!-- LEFT: Dynamic Content -->
         <div>
             <!-- SHOP MODE -->
@@ -179,9 +236,11 @@
                         </div>
                     </div>
                     <div class="size-selector">
-                        <button class="size-btn">S</button><button class="size-btn">M</button><button class="size-btn">L</button>
+                        <button class="size-btn" data-size="S" onclick="selectSize(this)">S</button>
+                        <button class="size-btn selected" data-size="M" onclick="selectSize(this)">M</button>
+                        <button class="size-btn" data-size="L" onclick="selectSize(this)">L</button>
                     </div>
-                    <button class="add-btn" onclick="addToCart('Essential White Tee', 1499)">Add to Bag</button>
+                    <button class="add-btn" onclick="addToCart(this, 'Essential White Tee', 1499)">Add to Bag</button>
                 </div>
 
                 <!-- Product 2 -->
@@ -194,9 +253,11 @@
                         </div>
                     </div>
                     <div class="size-selector">
-                        <button class="size-btn">S</button><button class="size-btn">M</button><button class="size-btn">L</button>
+                        <button class="size-btn" data-size="S" onclick="selectSize(this)">S</button>
+                        <button class="size-btn selected" data-size="M" onclick="selectSize(this)">M</button>
+                        <button class="size-btn" data-size="L" onclick="selectSize(this)">L</button>
                     </div>
-                    <button class="add-btn" onclick="addToCart('Midnight Black Tee', 1499)">Add to Bag</button>
+                    <button class="add-btn" onclick="addToCart(this, 'Midnight Black Tee', 1499)">Add to Bag</button>
                 </div>
 
                 <!-- Product 3 -->
@@ -209,9 +270,11 @@
                         </div>
                     </div>
                     <div class="size-selector">
-                        <button class="size-btn">S</button><button class="size-btn">M</button><button class="size-btn">L</button>
+                        <button class="size-btn" data-size="S" onclick="selectSize(this)">S</button>
+                        <button class="size-btn selected" data-size="M" onclick="selectSize(this)">M</button>
+                        <button class="size-btn" data-size="L" onclick="selectSize(this)">L</button>
                     </div>
-                    <button class="add-btn" onclick="addToCart('Raw Denim Jacket', 4999)">Add to Bag</button>
+                    <button class="add-btn" onclick="addToCart(this, 'Raw Denim Jacket', 4999)">Add to Bag</button>
                 </div>
 
                 <!-- Product 4 -->
@@ -224,9 +287,11 @@
                         </div>
                     </div>
                     <div class="size-selector">
-                        <button class="size-btn">S</button><button class="size-btn">M</button><button class="size-btn">L</button>
+                        <button class="size-btn" data-size="S" onclick="selectSize(this)">S</button>
+                        <button class="size-btn selected" data-size="M" onclick="selectSize(this)">M</button>
+                        <button class="size-btn" data-size="L" onclick="selectSize(this)">L</button>
                     </div>
-                    <button class="add-btn" onclick="addToCart('Minimalist Hoodie', 2999)">Add to Bag</button>
+                    <button class="add-btn" onclick="addToCart(this, 'Minimalist Hoodie', 2999)">Add to Bag</button>
                 </div>
             </div>
 
@@ -242,7 +307,7 @@
                         <li>Cancel Anytime</li>
                     </ul>
                 </div>
-                
+
                 <div class="plan-card" id="plan-2" onclick="selectPlan('PLAN_QUARTERLY', 'plan-2')">
                     <div class="plan-icon">💎</div>
                     <div class="plan-title">Quarterly Wardrobe</div>
@@ -259,7 +324,7 @@
         <!-- RIGHT: Universal Checkout Panel -->
         <div class="checkout-panel">
             <h2 class="panel-title" id="checkout-title">Bag Summary</h2>
-            
+
             <div id="cart-container" class="cart-items">
                 <div id="cart-list" style="color: var(--text-secondary); font-size: 14px;">Your bag is empty.</div>
             </div>
@@ -276,33 +341,58 @@
             <!-- Dynamic Buttons (Exactly same API call logic as before) -->
             <button class="checkout-btn" id="checkout-shop-btn" onclick="processOneTime()">Check Out</button>
             <button class="checkout-btn hidden" id="checkout-sub-btn" onclick="processSubscription()">Subscribe Now</button>
+            <div class="secure-note">🔒 Secured by Cashfree Payments</div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <!-- Payment / Subscription Status Overlay -->
+    <div id="status-overlay" class="status-overlay hidden">
+        <div class="status-card">
+            <div id="status-icon" class="status-icon">⏳</div>
+            <h2 id="status-title" class="status-title">Confirming…</h2>
+            <p id="status-message" class="status-message">Hang tight — we're verifying with Cashfree.</p>
+            <div id="status-details" class="status-details hidden"></div>
+            <button class="checkout-btn" onclick="closeStatusOverlay()">Continue Shopping</button>
         </div>
     </div>
 
     <script>
         // --- State Management ---
-        let mode = 'shop'; 
+        let mode = 'shop';
         let cart = [];
         let selectedPlan = 'PLAN_MONTHLY';
         const cashfree = Cashfree({ mode: "sandbox" });
 
+        // --- Toast ---
+        let toastTimer = null;
+        function showToast(message) {
+            const t = document.getElementById('toast');
+            t.innerText = message;
+            clearTimeout(toastTimer);
+            requestAnimationFrame(() => t.classList.add('show'));
+            toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
         // --- UI Interaction ---
         function switchMode(newMode) {
             mode = newMode;
-            
+
             document.getElementById('btn-shop').classList.toggle('active', mode === 'shop');
             document.getElementById('btn-sub').classList.toggle('active', mode === 'sub');
-            
+
             document.getElementById('view-shop').classList.toggle('hidden', mode === 'sub');
             document.getElementById('view-sub').classList.toggle('hidden', mode === 'shop');
-            
+
             document.getElementById('checkout-shop-btn').classList.toggle('hidden', mode === 'sub');
             document.getElementById('checkout-sub-btn').classList.toggle('hidden', mode === 'shop');
 
             // Dynamic Panel Updates
             document.getElementById('checkout-title').innerText = mode === 'shop' ? 'Bag Summary' : 'Subscription Details';
             document.getElementById('cart-container').style.display = mode === 'shop' ? 'block' : 'none';
-            
+
             if (mode === 'sub') {
                 document.getElementById('cart-total').innerText = selectedPlan === 'PLAN_MONTHLY' ? '1,999' : '4,999';
             } else {
@@ -310,16 +400,32 @@
             }
         }
 
+        // --- Size Selection ---
+        function selectSize(btn) {
+            const card = btn.closest('.product-card');
+            card.querySelectorAll('.size-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+        }
+
         // --- Complex Cart Logic ---
-        function addToCart(name, price) {
-            cart.push({ name, price });
+        function addToCart(btn, name, price) {
+            const card = btn.closest('.product-card');
+            const sizeBtn = card.querySelector('.size-btn.selected');
+            const size = sizeBtn ? sizeBtn.dataset.size : 'M';
+            cart.push({ name, price, size });
+            updateCartUI();
+            showToast(`Added ${name} (${size}) to your bag`);
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
             updateCartUI();
         }
 
         function updateCartUI() {
             const list = document.getElementById('cart-list');
             const totalEl = document.getElementById('cart-total');
-            
+
             if (cart.length === 0) {
                 list.innerHTML = 'Your bag is empty.';
                 totalEl.innerText = '0';
@@ -332,11 +438,17 @@
                 total += item.price;
                 html += `
                 <div class="cart-item">
-                    <span class="cart-item-title">${item.name}</span>
-                    <span class="cart-item-price">₹${item.price}</span>
+                    <div>
+                        <span class="cart-item-title">${item.name}</span>
+                        <span class="cart-item-size">Size ${item.size}</span>
+                    </div>
+                    <div class="cart-item-right">
+                        <span class="cart-item-price">₹${item.price.toLocaleString('en-IN')}</span>
+                        <button class="remove-btn" onclick="removeFromCart(${index})">&times;</button>
+                    </div>
                 </div>`;
             });
-            
+
             list.innerHTML = html;
             totalEl.innerText = total.toLocaleString('en-IN');
         }
@@ -354,15 +466,15 @@
             const customerEmail = document.getElementById('cEmail').value;
             const customerPhone = document.getElementById('cPhone').value;
             if (!customerName || !customerEmail || !customerPhone) {
-                alert("Please fill in your shipping details."); return null;
+                showToast("Please fill in your shipping details."); return null;
             }
             return { customerName, customerEmail, customerPhone };
         }
 
         async function processOneTime() {
             const totalAmount = cart.reduce((sum, item) => sum + item.price, 0);
-            if (totalAmount === 0) return alert("Your bag is empty.");
-            
+            if (totalAmount === 0) return showToast("Your bag is empty.");
+
             const data = getCustomerData();
             if(!data) return;
 
@@ -380,10 +492,10 @@
                 if (responseData.payment_session_id) {
                     cashfree.checkout({ paymentSessionId: responseData.payment_session_id, redirectTarget: "_self" });
                 } else {
-                    alert("Payment failed to initiate.");
+                    showToast("Payment failed to initiate.");
                 }
-            } catch (err) { alert("Secure connection error."); }
-            
+            } catch (err) { showToast("Secure connection error."); }
+
             btn.innerText = "Check Out"; btn.disabled = false;
         }
 
@@ -405,12 +517,113 @@
                 if (responseData.authLink) {
                     window.location.href = responseData.authLink;
                 } else {
-                    alert("Subscription failed. Check dashboard configuration.");
+                    showToast("Subscription failed. Check dashboard configuration.");
                 }
-            } catch (err) { alert("Secure connection error."); }
+            } catch (err) { showToast("Secure connection error."); }
 
             btn.innerText = "Subscribe Now"; btn.disabled = false;
         }
+
+        // --- Payment / Subscription Status (webhook-verified) ---
+        function showStatusOverlay() {
+            const el = document.getElementById('status-overlay');
+            el.classList.remove('hidden');
+            requestAnimationFrame(() => el.classList.add('visible'));
+        }
+
+        function closeStatusOverlay() {
+            const el = document.getElementById('status-overlay');
+            el.classList.remove('visible');
+            setTimeout(() => el.classList.add('hidden'), 250);
+            const url = new URL(window.location);
+            url.searchParams.delete('order_id');
+            url.searchParams.delete('sub_id');
+            window.history.replaceState({}, '', url);
+        }
+
+        function setStatusView(icon, title, message, spinning) {
+            const iconEl = document.getElementById('status-icon');
+            iconEl.innerText = icon;
+            iconEl.classList.toggle('spin', !!spinning);
+            document.getElementById('status-title').innerText = title;
+            document.getElementById('status-message').innerText = message;
+            document.getElementById('status-details').classList.add('hidden');
+        }
+
+        function showStatusDetails(data, fallbackRef) {
+            const el = document.getElementById('status-details');
+            const rows = [];
+            if (data.amount) rows.push(`<div class="detail-row"><span>Amount</span><span>₹${Number(data.amount).toLocaleString('en-IN')}</span></div>`);
+            rows.push(`<div class="detail-row"><span>Reference</span><span>${data.referenceId || fallbackRef}</span></div>`);
+            el.innerHTML = rows.join('');
+            el.classList.remove('hidden');
+        }
+
+        async function pollOrderStatus(orderId, attempt = 0) {
+            showStatusOverlay();
+            setStatusView('⏳', 'Confirming your payment…', "Hang tight — we're verifying with Cashfree.", true);
+
+            let data;
+            try {
+                const res = await fetch(`/order-status/${orderId}`);
+                data = await res.json();
+            } catch (err) {
+                data = { status: 'UNKNOWN' };
+            }
+
+            if (data.status === 'PAID') {
+                setStatusView('✅', 'Payment Successful', "Your order is confirmed. We'll email you a receipt shortly.", false);
+                showStatusDetails(data, orderId);
+                cart = []; updateCartUI();
+                return;
+            }
+            if (data.status === 'FAILED' || data.status === 'DROPPED') {
+                setStatusView('❌', 'Payment Declined', "Your payment didn't go through and no amount was captured. Please try again.", false);
+                showStatusDetails(data, orderId);
+                return;
+            }
+            if (attempt < 8) {
+                setTimeout(() => pollOrderStatus(orderId, attempt + 1), 2500);
+            } else {
+                setStatusView('🔄', 'Still Processing', "This is taking longer than usual. We'll confirm your order automatically once Cashfree responds.", false);
+            }
+        }
+
+        async function pollSubscriptionStatus(subId, attempt = 0) {
+            showStatusOverlay();
+            setStatusView('⏳', 'Confirming your subscription…', "Hang tight — we're verifying with Cashfree.", true);
+
+            let data;
+            try {
+                const res = await fetch(`/subscription-status/${subId}`);
+                data = await res.json();
+            } catch (err) {
+                data = { status: 'PENDING' };
+            }
+
+            const status = (data.status || '').toUpperCase();
+            if (status.includes('ACTIVE')) {
+                setStatusView('✅', 'Subscription Active', "You're all set. We'll email your first shipment confirmation soon.", false);
+                return;
+            }
+            if (status.includes('FAILED') || status.includes('CANCEL')) {
+                setStatusView('❌', 'Subscription Not Confirmed', "We couldn't confirm your mandate. Please try again.", false);
+                return;
+            }
+            if (attempt < 4) {
+                setTimeout(() => pollSubscriptionStatus(subId, attempt + 1), 2500);
+            } else {
+                setStatusView('📬', 'Authorization Received', "We're waiting on final confirmation from your bank — check your email shortly.", false);
+            }
+        }
+
+        (function checkReturnFromCheckout() {
+            const params = new URLSearchParams(window.location.search);
+            const orderId = params.get('order_id');
+            const subId = params.get('sub_id');
+            if (orderId) pollOrderStatus(orderId);
+            else if (subId) pollSubscriptionStatus(subId);
+        })();
     </script>
 </body>
 </html>

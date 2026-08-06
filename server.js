@@ -1,21 +1,32 @@
 const express = require('express');
 const cors = require('cors');
 const axios = require('axios');
+const crypto = require('crypto');
 const path = require('path');
 
 const app = express();
 app.use(cors());
-app.use(express.json());
+app.use(express.json({
+    verify: (req, res, buf) => { req.rawBody = buf.toString('utf8'); }
+}));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const APP_ID = process.env.CASHFREE_APP_ID;
 const SECRET_KEY = process.env.CASHFREE_SECRET_KEY;
+const WEBHOOK_SECRET = process.env.CASHFREE_WEBHOOK_SECRET;
+const API_VERSION = '2023-08-01';
+
+// In-memory order/subscription status cache, keyed by id.
+// Fine for a demo/single-instance app; swap for a real DB in production.
+const orderStore = new Map();
+const subscriptionStore = new Map();
 
 // 1. ONE-TIME PAYMENT ENDPOINT (Standard Checkout)
 app.post('/create-order', async (req, res) => {
     try {
+        const orderId = 'ORD_' + Date.now();
         const response = await axios.post('https://sandbox.cashfree.com/pg/orders', {
-            order_id: 'ORD_' + Date.now(),
+            order_id: orderId,
             order_amount: req.body.orderAmount,
             order_currency: "INR",
             customer_details: {
@@ -24,15 +35,16 @@ app.post('/create-order', async (req, res) => {
                 customer_email: req.body.customerEmail,
                 customer_phone: req.body.customerPhone
             },
-            order_meta: { return_url: `https://${req.get('host')}/success.html?order_id={order_id}` }
+            order_meta: { return_url: `https://${req.get('host')}/?order_id={order_id}` }
         }, {
             headers: {
                 'x-client-id': APP_ID,
                 'x-client-secret': SECRET_KEY,
-                'x-api-version': '2023-08-01', 
+                'x-api-version': API_VERSION,
                 'Content-Type': 'application/json'
             }
         });
+        orderStore.set(orderId, { status: 'PENDING', amount: req.body.orderAmount, currency: 'INR', updatedAt: new Date().toISOString() });
         res.json({ payment_session_id: response.data.payment_session_id });
     } catch (error) {
         console.error('Order Error:', error.response ? error.response.data : error.message);
@@ -49,7 +61,7 @@ app.post('/create-subscription', async (req, res) => {
             customerName: req.body.customerName,
             customerEmail: req.body.customerEmail,
             customerPhone: req.body.customerPhone,
-            returnUrl: `https://${req.get('host')}/success.html?sub_id={subscription_id}`,
+            returnUrl: `https://${req.get('host')}/?sub_id={subscription_id}`,
         }, {
             headers: {
                 'x-client-id': APP_ID,
@@ -62,6 +74,117 @@ app.post('/create-subscription', async (req, res) => {
         console.error('Subscription Error:', error.response ? error.response.data : error.message);
         res.status(500).json({ error: 'Subscription failed' });
     }
+});
+
+// 3. WEBHOOK RECEIVER — Cashfree calls this server-to-server on payment events.
+// Signature scheme: base64(HMAC_SHA256(secret, timestamp + rawBody)), per Cashfree PG webhook docs.
+function verifyWebhookSignature(rawBody, timestamp, signature) {
+    if (!WEBHOOK_SECRET || !timestamp || !signature) return false;
+    const expected = crypto
+        .createHmac('sha256', WEBHOOK_SECRET)
+        .update(timestamp + rawBody)
+        .digest('base64');
+    try {
+        return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
+    } catch {
+        return false; // length mismatch etc. -> treat as invalid
+    }
+}
+
+const ORDER_EVENT_STATUS = {
+    PAYMENT_SUCCESS_WEBHOOK: 'PAID',
+    PAYMENT_FAILED_WEBHOOK: 'FAILED',
+    PAYMENT_USER_DROPPED_WEBHOOK: 'DROPPED',
+};
+
+app.post('/webhook', (req, res) => {
+    const signature = req.headers['x-webhook-signature'];
+    const timestamp = req.headers['x-webhook-timestamp'];
+
+    if (!verifyWebhookSignature(req.rawBody, timestamp, signature)) {
+        console.warn('Webhook rejected: signature verification failed');
+        return res.status(401).json({ error: 'Invalid signature' });
+    }
+
+    const event = req.body || {};
+    const type = event.type || '';
+    const data = event.data || {};
+    console.log('Webhook verified:', type);
+
+    if (ORDER_EVENT_STATUS[type]) {
+        const orderId = data.order?.order_id;
+        if (orderId) {
+            orderStore.set(orderId, {
+                status: ORDER_EVENT_STATUS[type],
+                amount: data.payment?.payment_amount ?? data.order?.order_amount,
+                currency: data.order?.order_currency,
+                paymentMethod: data.payment?.payment_group,
+                referenceId: data.payment?.cf_payment_id,
+                updatedAt: new Date().toISOString(),
+            });
+        }
+    } else if (type.startsWith('SUBSCRIPTION')) {
+        // Best-effort: subscription webhook field names vary by API version.
+        // Logged below so the payload shape can be confirmed from real traffic.
+        const subId = data.subscription?.subscriptionId || data.subscription?.subReferenceId || data.subscription_id;
+        if (subId) {
+            subscriptionStore.set(subId, {
+                status: data.subscription?.subscriptionStatus || type,
+                updatedAt: new Date().toISOString(),
+            });
+        }
+        console.log('Subscription webhook payload:', JSON.stringify(data));
+    }
+
+    res.status(200).json({ status: 'ok' });
+});
+
+// 4. STATUS CHECK — used by the frontend after redirect back from Cashfree.
+// Never trust the return_url query params alone; always confirm with the
+// webhook cache or, failing that, a direct server-side call to Cashfree.
+app.get('/order-status/:orderId', async (req, res) => {
+    const { orderId } = req.params;
+    const cached = orderStore.get(orderId);
+
+    if (cached && cached.status !== 'PENDING') {
+        return res.json({ source: 'webhook', ...cached });
+    }
+
+    try {
+        const response = await axios.get(`https://sandbox.cashfree.com/pg/orders/${orderId}`, {
+            headers: {
+                'x-client-id': APP_ID,
+                'x-client-secret': SECRET_KEY,
+                'x-api-version': API_VERSION,
+            }
+        });
+
+        const statusMap = {
+            PAID: 'PAID',
+            EXPIRED: 'FAILED',
+            TERMINATED: 'FAILED',
+            TERMINATION_REQUESTED: 'PENDING',
+            ACTIVE: 'PENDING',
+        };
+        const status = statusMap[response.data.order_status] || 'PENDING';
+        const result = {
+            status,
+            amount: response.data.order_amount,
+            currency: response.data.order_currency,
+            updatedAt: new Date().toISOString(),
+        };
+        orderStore.set(orderId, result);
+        res.json({ source: 'api', ...result });
+    } catch (error) {
+        console.error('Order status check failed:', error.response ? error.response.data : error.message);
+        if (cached) return res.json({ source: 'webhook', ...cached });
+        res.status(404).json({ status: 'UNKNOWN' });
+    }
+});
+
+app.get('/subscription-status/:subId', (req, res) => {
+    const cached = subscriptionStore.get(req.params.subId);
+    res.json(cached ? { source: 'webhook', ...cached } : { status: 'PENDING' });
 });
 
 app.listen(process.env.PORT || 3000, () => console.log('Server is running!'));
