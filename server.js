@@ -30,6 +30,21 @@ if (!CF_ENVIRONMENT) {
 const orderStore = new Map();
 const subscriptionStore = new Map();
 
+// Maps the store's logical plan keys (sent by the frontend) to the actual
+// plan_ids created in the Cashfree dashboard, so the frontend/API contract
+// doesn't depend on Cashfree's auto-generated ids.
+const PLAN_ID_MAP = {
+    PLAN_MONTHLY: 'plan_1786452678918_4i5wio',
+    PLAN_QUARTERLY: 'plan_1786452997665_yoce7o'
+};
+
+const subscriptionsHeaders = {
+    'x-client-id': APP_ID,
+    'x-client-secret': SECRET_KEY,
+    'x-api-version': SUBSCRIPTIONS_API_VERSION,
+    'Content-Type': 'application/json'
+};
+
 // 1. ONE-TIME PAYMENT ENDPOINT (Standard Checkout)
 app.post('/create-order', async (req, res) => {
     try {
@@ -64,6 +79,10 @@ const response = await axios.post(`${CF_ENVIRONMENT}/pg/orders`, {
 
 // 2. SUBSCRIPTION ENDPOINT (Recurring Mandates)
 app.post('/create-subscription', async (req, res) => {
+    const planId = PLAN_ID_MAP[req.body.planId];
+    if (!planId) {
+        return res.status(400).json({ error: 'Unknown plan' });
+    }
     try {
         const response = await axios.post(`${CF_ENVIRONMENT}/pg/subscriptions`, {
             subscription_id: 'SUB_' + Date.now(),
@@ -73,19 +92,12 @@ app.post('/create-subscription', async (req, res) => {
                 customer_phone: req.body.customerPhone
             },
             plan_details: {
-                plan_id: req.body.planId
+                plan_id: planId
             },
             subscription_meta: {
                 return_url: `https://${req.get('host')}/?sub_id={subscription_id}`
             }
-        }, {
-            headers: {
-                'x-client-id': APP_ID,
-                'x-client-secret': SECRET_KEY,
-                'x-api-version': SUBSCRIPTIONS_API_VERSION,
-                'Content-Type': 'application/json'
-            }
-        });
+        }, { headers: subscriptionsHeaders });
         res.json({ subscriptionSessionId: response.data.subscription_session_id });
     } catch (error) {
         console.error('Subscription Error:', error.response ? error.response.data : error.message);
