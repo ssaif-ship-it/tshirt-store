@@ -18,6 +18,7 @@ const SECRET_KEY = process.env.CASHFREE_SECRET_KEY;
 // override, for the rare setup that does issue a distinct one.
 const WEBHOOK_SECRET = process.env.CASHFREE_WEBHOOK_SECRET || SECRET_KEY;
 const API_VERSION = '2023-08-01';
+const SUBSCRIPTIONS_API_VERSION = '2026-01-01';
 const CF_ENVIRONMENT = process.env.CASHFREE_API_BASE_URL;
 if (!CF_ENVIRONMENT) {
     console.error('FATAL: CASHFREE_API_BASE_URL environment variable not set.');
@@ -64,21 +65,28 @@ const response = await axios.post(`${CF_ENVIRONMENT}/pg/orders`, {
 // 2. SUBSCRIPTION ENDPOINT (Recurring Mandates)
 app.post('/create-subscription', async (req, res) => {
     try {
-        const response = await axios.post(`${CF_ENVIRONMENT}/api/v2/subscriptions`, {
-            subscriptionId: 'SUB_' + Date.now(),
-            planId: req.body.planId,
-            customerName: req.body.customerName,
-            customerEmail: req.body.customerEmail,
-            customerPhone: req.body.customerPhone,
-            returnUrl: `https://${req.get('host')}/?sub_id={subscription_id}`,
+        const response = await axios.post(`${CF_ENVIRONMENT}/pg/subscriptions`, {
+            subscription_id: 'SUB_' + Date.now(),
+            customer_details: {
+                customer_name: req.body.customerName,
+                customer_email: req.body.customerEmail,
+                customer_phone: req.body.customerPhone
+            },
+            plan_details: {
+                plan_id: req.body.planId
+            },
+            subscription_meta: {
+                return_url: `https://${req.get('host')}/?sub_id={subscription_id}`
+            }
         }, {
             headers: {
                 'x-client-id': APP_ID,
                 'x-client-secret': SECRET_KEY,
+                'x-api-version': SUBSCRIPTIONS_API_VERSION,
                 'Content-Type': 'application/json'
             }
         });
-        res.json({ authLink: response.data.authLink });
+        res.json({ subscriptionSessionId: response.data.subscription_session_id });
     } catch (error) {
         console.error('Subscription Error:', error.response ? error.response.data : error.message);
         res.status(500).json({ error: 'Subscription failed' });

@@ -598,8 +598,8 @@
                 });
                 const responseData = await res.json();
 
-                if (responseData.authLink) {
-                    window.location.href = responseData.authLink;
+                if (responseData.subscriptionSessionId) {
+                    cashfree.subscriptionsCheckout({ subsSessionId: responseData.subscriptionSessionId, redirectTarget: "_self" });
                 } else {
                     showToast("Subscription failed. Check dashboard configuration.");
                 }
